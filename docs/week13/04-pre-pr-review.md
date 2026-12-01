@@ -30,9 +30,25 @@ Rerun ngày 01/12/2026 trên project riêng `hotelgenie-phase2-prepr`, Gateway `
 | PASS | Actionlint 1.7.7 cho workflow CI. [CI lint](evidence/pre-pr/ci-lint.txt) |
 | PASS | Cấu hình Gateway sai project bị chặn trước HTTP. [Isolation guard](evidence/pre-pr/test-isolation.txt) |
 | PASS | Rà tên file tracked/staged/untracked, ignore và quét mẫu JWT, credential, DB dump, cache và log trên các tệp ứng viên, kể cả evidence UTF-16 cũ. Không phát hiện mẫu bí mật hay artifact local trong danh sách vào PR. |
-| NOT RUN | GitHub Actions remote, Newman, chuyển event nghiệp vụ qua Redis. |
+| NOT RUN | Newman, chuyển event nghiệp vụ qua Redis. |
 
-Có thể tái tạo bằng [lệnh bàn giao](03-team-handover.md), thay project thành `hotelgenie-phase2-prepr` và env thành `.env.prepr-review`. Vẫn thiếu PDF rubric. Giữ Phase 3 Redis relay, React, QA/Newman, hồ sơ tuần 13 và Review/AI/Places trong backlog. Docker tag/range và cache DNS ngắn hạn khi thay backend là giới hạn local cần biết.
+## Hồi quy CI cho PR #12
+
+[Job `verify` trên GitHub Actions](https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/actions/runs/46626259499/job/142568665553) chạy 8 test thành công và 1 test thất bại trong 26,17 giây. `test_internal_operations_and_dependency_failures` đã kiểm tra thành công xác thực nội bộ, snapshot sai định dạng và các phản hồi 503 khi ngắt dependency. Request tạo booking ngay sau lần restart Gateway thứ hai gặp `ConnectionResetError: [Errno 104] Connection reset by peer`.
+
+Lệnh `docker compose restart gateway` không chờ Gateway sẵn sàng nhận HTTP. Health check `/healthz` chỉ kiểm tra Nginx và không đi qua upstream. Sau mỗi lần restart, bài test dùng các request GET qua cổng loopback của project đã xác minh để chờ `/healthz`, Hotel và Booking cùng phản hồi 200. Các probe dùng chung deadline monotonic 20 giây, thử lại khi kết nối bị reset, từ chối, timeout hoặc nhận HTTP 502/503/504. Thông báo lỗi readiness chỉ ghi project, đường dẫn và kết quả an toàn. Ca tạo booking dùng lại idempotency key đã dùng cho phản hồi 503, gửi POST một lần và vẫn yêu cầu HTTP 201 trước khi hủy booking.
+
+| Kiểm tra hồi quy local | Kết quả |
+| --- | --- |
+| Compose project mới `hotelgenie-phase2-pr12`, Gateway `127.0.0.1:18086` | Config, build, migration/seed khởi tạo và health check thành công. Đã dọn stack và volume thử nghiệm. |
+| Chạy riêng test dependency với Pytest | 5/5 lượt đạt, lần lượt 32,68 s, 32,33 s, 33,31 s, 33,08 s và 32,53 s. |
+| Toàn bộ `tests/test_core_api.py` | 9 test đạt trong 41,35 s. |
+| Mô phỏng probe và lỗi schema token | Xác minh reset, từ chối kết nối, HTTP 502/503, hết deadline và dừng ngay với HTTP 500. Chẩn đoán readiness và lỗi schema không in token giả. |
+| OpenAPI, fixtures và event schemas, Actionlint 1.7.7 | Đạt. |
+
+Kết quả GitHub Actions sau bản sửa đang chờ push và chạy lại.
+
+Có thể tái tạo lượt pre-PR ban đầu bằng [lệnh bàn giao](03-team-handover.md), thay project thành `hotelgenie-phase2-prepr` và env thành `.env.prepr-review`. Vẫn thiếu PDF rubric. Giữ Phase 3 Redis relay, React, QA/Newman, hồ sơ tuần 13 và Review/AI/Places trong backlog. Docker tag/range và cache DNS ngắn hạn khi thay backend là giới hạn local cần biết.
 
 ## Tệp đưa vào PR
 

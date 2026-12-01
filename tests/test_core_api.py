@@ -1,6 +1,8 @@
 """HTTP/SQL checks against a disposable, seeded Phase 2 Compose project."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
@@ -8,12 +10,14 @@ import re
 import secrets
 import subprocess
 from threading import Barrier
+from time import monotonic, sleep
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 from uuid import UUID, uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import ValidationError
 from openapi_schema_validator import OAS30Validator
 import pytest
 import yaml
@@ -54,7 +58,12 @@ def verify(method, path, status, response, content_type):
     for pattern, verb, operation, validator in OPERATIONS:
         if pattern.fullmatch(path.split("?")[0]) and method == verb:
             expected = operation["responses"][str(status)]["content"][content_type]["schema"]
-            validator.evolve(schema=expected).validate(response)
+            try:
+                validator.evolve(schema=expected).validate(response)
+            except ValidationError as error:
+                # Validation errors can include the full response, including a JWT.
+                pytest.fail(f"{method} {path.split('?')[0]} HTTP {status}: "
+                            f"response violates the {error.validator} schema rule", pytrace=False)
             return
     raise AssertionError(f"No matching operation for {method} {path}")
 
@@ -103,6 +112,35 @@ def verify_isolated_gateway():
     bound = command("port", "gateway", "8080")
     if not re.fullmatch(r"127\.0\.0\.1:[0-9]+", bound) or GATEWAY != f"http://{bound}":
         pytest.fail("Test Gateway must match the selected isolated Compose project")
+
+
+def restart_gateway_and_wait(token):
+    command("restart", "gateway")
+    gateway = urlsplit(GATEWAY)
+    deadline = monotonic() + 20
+    probes = (("/healthz", {}), (HOTELS + "?per_page=1", {}),
+              (BOOKINGS + "?per_page=1", {"Authorization": f"Bearer {token}"}))
+    for path, headers in probes:
+        last_result = "no response"
+        while (remaining := deadline - monotonic()) > 0:
+            try:
+                with closing(HTTPConnection(gateway.hostname, gateway.port,
+                                            timeout=min(2, remaining))) as connection:
+                    connection.request("GET", path, headers=headers)
+                    status = connection.getresponse().status
+            except (ConnectionResetError, ConnectionRefusedError, TimeoutError) as error:
+                last_result = type(error).__name__
+            else:
+                if status == 200:
+                    break
+                last_result = f"HTTP {status}"
+                if status not in (502, 503, 504):
+                    pytest.fail(f"{PROJECT} Gateway readiness GET {path}: {last_result}",
+                                pytrace=False)
+            sleep(max(0, min(0.2, deadline - monotonic())))
+        else:
+            pytest.fail(f"{PROJECT} Gateway not ready after restart within 20s: "
+                        f"GET {path}, last result {last_result}", pytrace=False)
 
 
 def sql(statement):
@@ -194,7 +232,8 @@ def test_authentication():
     http("POST", REGISTER, 400, {"email": data["email"]})
     http("POST", TOKEN, 401, {"email": data["email"], "password": "wrong"}, code="INVALID_CREDENTIALS")
     token = login(data)
-    assert http("GET", ME, token=token)[1] == registered
+    _, profile, _ = http("GET", ME, token=token)
+    assert profile == registered
     http("GET", ME, 401)
     http("GET", ME, 401, token="invalid")
     expired = command("exec", "-T", "auth-service", "python", "-", source=f"""
@@ -244,7 +283,8 @@ def test_gateway_end_to_end(catalog):
     credentials = [new_account(), new_account()]
     users = [http("POST", REGISTER, 201, data)[1] for data in credentials]
     token = login(credentials[0])
-    assert http("GET", ME, token=token)[1] == users[0]
+    _, profile, _ = http("GET", ME, token=token)
+    assert profile == users[0]
     hotel, room = catalog
     request_body = stay(room)
     dates = date_query(request_body)
@@ -264,8 +304,10 @@ def test_gateway_end_to_end(catalog):
     print("PostgreSQL booking row: owner, price snapshot, total and confirmed status match")
     original_events = check_events(created["id"], ["booking.created"])
     path = headers["Location"]
-    assert http("GET", path, token=token)[1] == created
-    assert http("GET", BOOKINGS + "?page=1&per_page=1", token=token)[1]["data"] == [created]
+    _, fetched, _ = http("GET", path, token=token)
+    assert fetched == created
+    _, page, _ = http("GET", BOOKINGS + "?page=1&per_page=1", token=token)
+    assert page["data"] == [created]
     http("GET", BOOKINGS + "?page=0", 400, token=token)
 
     def replay():
@@ -288,10 +330,12 @@ def test_gateway_end_to_end(catalog):
     second = login(credentials[1])
     http("GET", path, 404, token=second)
     http("PATCH", path, 404, PATCH, second)
-    assert http("GET", BOOKINGS, token=second)[1]["data"] == []
+    _, second_bookings, _ = http("GET", BOOKINGS, token=second)
+    assert second_bookings["data"] == []
     cancelled = http("PATCH", path, body=PATCH, token=token)[1]
     assert cancelled == {**created, "status": "cancelled"}
-    assert http("PATCH", path, body=PATCH, token=token)[1] == cancelled
+    _, repeated_cancel, _ = http("PATCH", path, body=PATCH, token=token)
+    assert repeated_cancel == cancelled
     assert http("GET", query)[1] == before
     replay()
     assert check_events(created["id"], ["booking.created", "booking.cancelled"])[0] == original_events[0]
@@ -393,7 +437,8 @@ def test_transaction_rolls_back_if_outbox_fails(catalog, account):
     finally:
         sql("DROP TRIGGER phase2_reject_event ON booking.outbox; DROP FUNCTION booking.phase2_reject_event();")
     created = http("POST", BOOKINGS, 201, body, token, key)[1]
-    assert http("PATCH", f"{BOOKINGS}/{created['id']}", body=PATCH, token=token)[1]["status"] == "cancelled"
+    _, cancelled, _ = http("PATCH", f"{BOOKINGS}/{created['id']}", body=PATCH, token=token)
+    assert cancelled["status"] == "cancelled"
     check_events(created["id"], ["booking.created", "booking.cancelled"])
 
 
@@ -466,13 +511,12 @@ print("PASS malformed HTTP 200 room snapshot maps to 503")
         http("GET", f"{HOTELS}/{hotel['id']}/rooms?{date_query(booking)}", 503, code="DEPENDENCY_UNAVAILABLE")
     finally:
         command("up", "-d", "--wait", "--wait-timeout", "45", "booking-service")
-    command("restart", "gateway")
+    restart_gateway_and_wait(token)
     command("stop", "hotel-service")
     try:
         http("POST", BOOKINGS, 503, booking, token, key, "DEPENDENCY_UNAVAILABLE")
     finally:
         command("up", "-d", "--wait", "--wait-timeout", "45", "hotel-service")
-    # Nginx resolves upstream addresses periodically after a container restart.
-    command("restart", "gateway")
+    restart_gateway_and_wait(token)
     created = http("POST", BOOKINGS, 201, booking, token, key)[1]
     http("PATCH", f"{BOOKINGS}/{created['id']}", body=PATCH, token=token)
