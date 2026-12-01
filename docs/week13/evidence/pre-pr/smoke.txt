@@ -1,0 +1,39 @@
+PASS Gateway GET /healthz -> 200
+PASS Gateway POST /api/v1/auth/register -> 400
+PASS Gateway POST /api/v1/auth/token -> 400
+PASS Gateway GET /api/v1/users/me -> 401
+PASS Gateway GET /api/v1/hotels -> 200
+PASS Gateway GET /api/v1/hotels/10000000-0000-4000-8000-000000000001 -> 200
+PASS Gateway GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+PASS Gateway GET /api/v1/rooms/20000000-0000-4000-8000-000000000001 -> 200
+PASS Gateway POST /api/v1/bookings -> 401
+PASS Gateway GET /api/v1/bookings -> 401
+PASS Gateway GET /api/v1/bookings/22222222-2222-4222-8222-222222222222 -> 401
+PASS Gateway PATCH /api/v1/bookings/22222222-2222-4222-8222-222222222222 -> 401
+PASS Gateway POST /api/v1/reviews -> 401
+PASS Gateway GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/reviews -> 501
+PASS Gateway POST /api/v1/ai/searches -> 501
+PASS Gateway GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/nearby-places -> 501
+PASS Gateway POST /internal/v1/availability/check -> 404
+PASS Gateway GET /internal/v1/rooms/20000000-0000-4000-8000-000000000001/booking-snapshot -> 404
+PASS Gateway POST /internal%2fv1/availability/check -> 404
+PASS Gateway GET /readyz -> 404
+PASS Gateway POST /api/v1/hotels -> 405
+PASS auth: health + readiness, 1 mapped tables
+PASS auth: own schema DML, cross-schema queries denied, no CREATE
+PASS auth: missing, wrong signature/audience and expired JWT rejected; valid JWT reaches handler
+PASS hotel: health + readiness, 2 mapped tables
+PASS hotel: own schema DML, cross-schema queries denied, no CREATE
+PASS hotel: missing, wrong signature/audience and expired JWT rejected; valid JWT reaches handler
+PASS seeded catalog: 2 hotels, 8 rooms
+PASS booking: health + readiness, 3 mapped tables
+PASS booking: own schema DML, cross-schema queries denied, no CREATE
+PASS booking: missing, wrong signature/audience and expired JWT rejected; valid JWT reaches handler
+PASS booking constraint: overlap SQLSTATE 23P01; adjacent and cancelled allowed
+PASS review: health + readiness, 3 mapped tables
+PASS review: own schema DML, cross-schema queries denied, no CREATE
+PASS review: missing, wrong signature/audience and expired JWT rejected; valid JWT reaches handler
+PASS ai: health + readiness, 2 mapped tables
+PASS ai: own schema DML, cross-schema queries denied, no CREATE
+PASS Redis Streams XADD/XLEN on an isolated test key
+PASS migration ledger and PostgreSQL extensions btree_gist, pgcrypto

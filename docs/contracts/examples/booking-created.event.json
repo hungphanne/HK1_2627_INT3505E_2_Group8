@@ -1,0 +1,17 @@
+{
+  "event_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1",
+  "event_type": "booking.created",
+  "event_version": 1,
+  "occurred_at": "2026-11-19T03:05:00Z",
+  "correlation_id": "example-booking.created",
+  "producer": "booking-service",
+  "payload": {
+    "booking_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "user_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "room_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "check_in": "2026-12-19",
+    "check_out": "2026-12-21",
+    "total_price_vnd": 2200000,
+    "status": "confirmed"
+  }
+}

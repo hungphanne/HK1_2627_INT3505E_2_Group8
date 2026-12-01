@@ -1,0 +1,20 @@
+NAME                                       IMAGE                                                                     COMMAND                  SERVICE           CREATED          STATUS                          PORTS
+hotelgenie-phase2-core-ai-service-1        hotelgenie-phase2-core-ai-service                                         "gunicorn --bind 0.0…"   ai-service        3 minutes ago    Up 3 minutes (healthy)          
+hotelgenie-phase2-core-auth-service-1      hotelgenie-phase2-core-auth-service                                       "gunicorn --bind 0.0…"   auth-service      3 minutes ago    Up 3 minutes (healthy)          
+hotelgenie-phase2-core-booking-service-1   hotelgenie-phase2-core-booking-service                                    "gunicorn --bind 0.0…"   booking-service   3 minutes ago    Up About a minute (healthy)     
+hotelgenie-phase2-core-gateway-1           nginx:1.28-alpine                                                         "/docker-entrypoint.…"   gateway           11 minutes ago   Up About a minute (healthy)     127.0.0.1:18084->8080/tcp
+hotelgenie-phase2-core-hotel-service-1     hotelgenie-phase2-core-hotel-service                                      "gunicorn --bind 0.0…"   hotel-service     3 minutes ago    Up About a minute (healthy)     
+hotelgenie-phase2-core-migrate-1           sha256:6b3f28567d3fec10ca497be67a0c0ba6c4245f80a9bd7934a0ede72130975d36   "python migrate.py"      migrate           11 minutes ago   Exited (0) About a minute ago   
+hotelgenie-phase2-core-postgres-1          postgres:16-alpine                                                        "docker-entrypoint.s…"   postgres          11 minutes ago   Up 11 minutes (healthy)         5432/tcp
+hotelgenie-phase2-core-redis-1             redis:7-alpine                                                            "docker-entrypoint.s…"   redis             11 minutes ago   Up 11 minutes (healthy)         6379/tcp
+hotelgenie-phase2-core-review-service-1    hotelgenie-phase2-core-review-service                                     "gunicorn --bind 0.0…"   review-service    3 minutes ago    Up 3 minutes (healthy)          
+CONTAINER                                  REPOSITORY                               TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+hotelgenie-phase2-core-ai-service-1        hotelgenie-phase2-core-ai-service        latest              linux/amd64         eb8341d66006        249MB               3 minutes ago
+hotelgenie-phase2-core-auth-service-1      hotelgenie-phase2-core-auth-service      latest              linux/amd64         8a8cbc16b1dc        255MB               3 minutes ago
+hotelgenie-phase2-core-booking-service-1   hotelgenie-phase2-core-booking-service   latest              linux/amd64         d14005ef532a        254MB               3 minutes ago
+hotelgenie-phase2-core-gateway-1           nginx                                    1.28-alpine         linux/amd64         a8b39bd9cf0f        92.5MB              8 months ago
+hotelgenie-phase2-core-hotel-service-1     hotelgenie-phase2-core-hotel-service     latest              linux/amd64         d114711ee84a        249MB               3 minutes ago
+hotelgenie-phase2-core-migrate-1           <none>                                   <none>              unknown             6b3f28567d3f        0B                  N/A
+hotelgenie-phase2-core-postgres-1          postgres                                 16-alpine           linux/amd64         f2f98726820d        420MB               12 days ago
+hotelgenie-phase2-core-redis-1             redis                                    7-alpine            linux/amd64         7f7d30b7fdd0        58MB                3 weeks ago
+hotelgenie-phase2-core-review-service-1    hotelgenie-phase2-core-review-service    latest              linux/amd64         ee5abc74de63        249MB               3 minutes ago

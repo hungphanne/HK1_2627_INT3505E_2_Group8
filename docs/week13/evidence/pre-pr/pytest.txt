@@ -1,0 +1,134 @@
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/register -> 409 EMAIL_ALREADY_EXISTS
+HTTP POST /api/v1/auth/register -> 422 INVALID_EMAIL
+HTTP POST /api/v1/auth/register -> 422 INVALID_PASSWORD
+HTTP POST /api/v1/auth/register -> 400 INVALID_REQUEST
+HTTP POST /api/v1/auth/token -> 401 INVALID_CREDENTIALS
+HTTP POST /api/v1/auth/token -> 200
+HTTP GET /api/v1/users/me -> 200
+HTTP GET /api/v1/users/me -> 401 UNAUTHORIZED
+HTTP GET /api/v1/users/me -> 401 UNAUTHORIZED
+HTTP GET /api/v1/users/me -> 401 UNAUTHORIZED
+.HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/register -> 409 EMAIL_ALREADY_EXISTS
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001 -> 200
+HTTP GET /api/v1/rooms/20000000-0000-4000-8000-000000000001 -> 200
+HTTP GET /api/v1/hotels/2f9fceed-89c4-45ea-87d1-badd4b414d74 -> 404 NOT_FOUND
+HTTP GET /api/v1/rooms/52105058-588e-4089-8992-e0c6755cd739 -> 404 NOT_FOUND
+HTTP GET /api/v1/hotels/50919115-048d-4361-bf89-434161d473fd/rooms -> 404 NOT_FOUND
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP GET /api/v1/hotels -> 400 INVALID_REQUEST
+HTTP GET /api/v1/hotels -> 400 INVALID_REQUEST
+HTTP GET /api/v1/hotels -> 400 INVALID_REQUEST
+HTTP GET /api/v1/hotels -> 400 INVALID_REQUEST
+HTTP GET /api/v1/hotels -> 400 INVALID_REQUEST
+HTTP GET /api/v1/hotels -> 400 INVALID_REQUEST
+HTTP GET /api/v1/hotels -> 422 INVALID_PRICE_RANGE
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 400 INVALID_PRICE_RANGE
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+HTTP GET /api/v1/users/me -> 200
+HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/bookings -> 201
+PostgreSQL booking row: owner, price snapshot, total and confirmed status match
+PostgreSQL outbox: ['booking.created']; schema-valid, unpublished, unique IDs
+HTTP GET /api/v1/bookings/a3bf7959-01e7-48b0-8210-ab4e4850251c -> 200
+HTTP GET /api/v1/bookings -> 200
+HTTP GET /api/v1/bookings -> 400 INVALID_REQUEST
+HTTP POST /api/v1/bookings -> 201
+HTTP POST /api/v1/bookings -> 409 IDEMPOTENCY_KEY_REUSED
+HTTP POST /api/v1/bookings -> 409 BOOKING_OVERLAP
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/token -> 200
+HTTP GET /api/v1/bookings/a3bf7959-01e7-48b0-8210-ab4e4850251c -> 404 NOT_FOUND
+HTTP PATCH /api/v1/bookings/a3bf7959-01e7-48b0-8210-ab4e4850251c -> 404 NOT_FOUND
+HTTP GET /api/v1/bookings -> 200
+HTTP PATCH /api/v1/bookings/a3bf7959-01e7-48b0-8210-ab4e4850251c -> 200
+HTTP PATCH /api/v1/bookings/a3bf7959-01e7-48b0-8210-ab4e4850251c -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/bookings -> 201
+PostgreSQL outbox: ['booking.created', 'booking.cancelled']; schema-valid, unpublished, unique IDs
+HTTP POST /api/v1/bookings -> 201
+HTTP POST /api/v1/bookings -> 201
+HTTP PATCH /api/v1/bookings/8cb9956a-eb60-499b-bb55-001cd3ec9965 -> 200
+HTTP PATCH /api/v1/bookings/f4cb74ab-35da-4196-aaf9-ed47460df4b2 -> 200
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+HTTP POST /api/v1/bookings -> 401 UNAUTHORIZED
+HTTP POST /api/v1/bookings -> 400 INVALID_REQUEST
+HTTP POST /api/v1/bookings -> 400 INVALID_REQUEST
+HTTP POST /api/v1/bookings -> 422 INVALID_DATE_RANGE
+HTTP POST /api/v1/bookings -> 422 CAPACITY_EXCEEDED
+HTTP POST /api/v1/bookings -> 422 PAST_CHECK_IN
+HTTP POST /api/v1/bookings -> 404 NOT_FOUND
+HTTP GET /api/v1/rooms/20000000-0000-4000-8000-000000000001 -> 404 NOT_FOUND
+HTTP POST /api/v1/bookings -> 422 ROOM_INACTIVE
+HTTP POST /api/v1/bookings -> 201
+HTTP PATCH /api/v1/bookings/8ec02a0c-d3e8-4c0e-b25d-31341eb0ea74 -> 409 CANCELLATION_CLOSED
+PostgreSQL outbox: ['booking.created']; schema-valid, unpublished, unique IDs
+HTTP PATCH /api/v1/bookings/8ec02a0c-d3e8-4c0e-b25d-31341eb0ea74 -> 200
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+HTTP POST /api/v1/bookings -> 201
+HTTP POST /api/v1/bookings -> 409 BOOKING_OVERLAP
+PostgreSQL outbox: ['booking.created']; schema-valid, unpublished, unique IDs
+Concurrent PostgreSQL requests: statuses=[201, 409], bookings=1, keys=1
+HTTP PATCH /api/v1/bookings/c5f6be0a-715a-491d-b044-c8a3af4ff209 -> 200
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+HTTP POST /api/v1/bookings -> 201
+HTTP POST /api/v1/bookings -> 201
+PostgreSQL outbox: ['booking.created']; schema-valid, unpublished, unique IDs
+Concurrent PostgreSQL requests: statuses=[201, 201], bookings=1, keys=1
+HTTP PATCH /api/v1/bookings/ead69195-fff5-462a-95f1-4283b4fde330 -> 200
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+HTTP POST /api/v1/bookings -> 500 INTERNAL_ERROR
+Injected outbox insert failure: bookings=0, keys=0, outbox=0 after rollback
+HTTP POST /api/v1/bookings -> 201
+HTTP PATCH /api/v1/bookings/8a3b744e-ef1b-479f-9842-5a87f0b43148 -> 200
+PostgreSQL outbox: ['booking.created', 'booking.cancelled']; schema-valid, unpublished, unique IDs
+.HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+Internal HTTP GET /internal/v1/rooms/20000000-0000-4000-8000-000000000001/booking-snapshot -> 401
+Internal HTTP GET /internal/v1/rooms/20000000-0000-4000-8000-000000000001/booking-snapshot -> 200
+Internal HTTP POST /internal/v1/availability/check -> 401
+Internal HTTP POST /internal/v1/availability/check -> 200
+PASS malformed HTTP 200 room snapshot maps to 503
+HTTP GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms -> 503 DEPENDENCY_UNAVAILABLE
+HTTP POST /api/v1/bookings -> 503 DEPENDENCY_UNAVAILABLE
+HTTP POST /api/v1/bookings -> 201
+HTTP PATCH /api/v1/bookings/c9456689-12f7-4d2e-91bc-1e7ddb4926a2 -> 200
+.
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests/test_core_api.py::test_authentication
+PASSED tests/test_core_api.py::test_concurrent_duplicate_email
+PASSED tests/test_core_api.py::test_catalog_and_filters
+PASSED tests/test_core_api.py::test_gateway_end_to_end
+PASSED tests/test_core_api.py::test_invalid_booking_and_cancellation_cutoff
+PASSED tests/test_core_api.py::test_postgresql_concurrent_booking[overlap]
+PASSED tests/test_core_api.py::test_postgresql_concurrent_booking[same_key]
+PASSED tests/test_core_api.py::test_transaction_rolls_back_if_outbox_fails
+PASSED tests/test_core_api.py::test_internal_operations_and_dependency_failures
+9 passed in 41.66s

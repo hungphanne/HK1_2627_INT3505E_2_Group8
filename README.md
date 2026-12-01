@@ -102,7 +102,7 @@ Chi tiết và kịch bản demo: `docs/08-development-testing.md`.
 | Tuần | Mốc | Trạng thái |
 | --- | --- | --- |
 | 12 | Design Review: brief, resource model, ERD, kiến trúc, OpenAPI + Swagger/mock | Đang hoàn thiện |
-| 13 | Skeleton các service, Docker Compose, Auth, Hotel, Booking | Chưa bắt đầu |
+| 13 | Hạ tầng và core API | Phase 2 triển khai Auth, Hotel và Booking cùng hai operation internal |
 | 14 | 3 tính năng AI, Review + Redis Streams | Chưa bắt đầu |
 | 15 | Kiểm thử, Newman, demo cuối | Chưa bắt đầu |
 
@@ -116,3 +116,7 @@ Danh sách công việc: `docs/implementation/tasks.csv` (IMP-01 → IMP-16), m�
 - Merge bằng **Create a merge commit** để giữ lịch sử commit của từng người.
 - PR ghi `Closes #<issue>` và liệt kê file đã sửa.
 - Không commit `.env`, API key Gemini hay mật khẩu.
+
+## Chạy core API HotelGenie
+
+Xem [runbook Windows/Docker](docs/week13/local-development.md), [báo cáo hạ tầng](docs/week13/01-infrastructure-report.md), [báo cáo core API](docs/week13/02-core-api-report.md) và [nhật ký quyết định](docs/week13/decision-log.md).

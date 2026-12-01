@@ -1,0 +1,10 @@
+﻿NAME                                        IMAGE                                     COMMAND                  SERVICE           CREATED          STATUS                      PORTS
+hotelgenie-phase2-prepr-ai-service-1        hotelgenie-phase2-prepr-ai-service        "gunicorn --bind 0.0…"   ai-service        21 seconds ago   Up 14 seconds (healthy)     
+hotelgenie-phase2-prepr-auth-service-1      hotelgenie-phase2-prepr-auth-service      "gunicorn --bind 0.0…"   auth-service      21 seconds ago   Up 13 seconds (healthy)     
+hotelgenie-phase2-prepr-booking-service-1   hotelgenie-phase2-prepr-booking-service   "gunicorn --bind 0.0…"   booking-service   21 seconds ago   Up 14 seconds (healthy)     
+hotelgenie-phase2-prepr-gateway-1           nginx:1.28-alpine                         "/docker-entrypoint.…"   gateway           21 seconds ago   Up 7 seconds (healthy)      127.0.0.1:18085->8080/tcp
+hotelgenie-phase2-prepr-hotel-service-1     hotelgenie-phase2-prepr-hotel-service     "gunicorn --bind 0.0…"   hotel-service     21 seconds ago   Up 13 seconds (healthy)     
+hotelgenie-phase2-prepr-migrate-1           hotelgenie-phase2-prepr-migrate           "python migrate.py"      migrate           21 seconds ago   Exited (0) 14 seconds ago   
+hotelgenie-phase2-prepr-postgres-1          postgres:16-alpine                        "docker-entrypoint.s…"   postgres          21 seconds ago   Up 20 seconds (healthy)     5432/tcp
+hotelgenie-phase2-prepr-redis-1             redis:7-alpine                            "docker-entrypoint.s…"   redis             21 seconds ago   Up 20 seconds (healthy)     6379/tcp
+hotelgenie-phase2-prepr-review-service-1    hotelgenie-phase2-prepr-review-service    "gunicorn --bind 0.0…"   review-service    21 seconds ago   Up 14 seconds (healthy)     

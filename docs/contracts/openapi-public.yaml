@@ -613,6 +613,12 @@ paths:
                   per_page: 20
                   total: 1
                   total_pages: 1
+        '400':
+          description: Tham số phân trang không hợp lệ
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '401':
           description: Chưa xác thực
           content:
