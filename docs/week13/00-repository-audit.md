@@ -2,6 +2,8 @@
 
 **Mốc kiểm toán:** 01/12/2026 · Nhánh `project` · HEAD `42693b3`.
 
+**Cập nhật Phase 2:** Nhánh `feat/week13-core-api` triển khai 11 operation public và 2 internal của Auth, Hotel và Booking. Mục trạng thái bên dưới ghi lại mốc audit và Phase 1. Xem kết quả xác minh core, khoảng trống Redis relay, Review/AI/frontend và điều kiện sang Phase 3. [Báo cáo Phase 2](02-core-api-report.md)
+
 **Kết luận:** Bộ thiết kế tuần 12 là nền tảng để triển khai. Nhánh dự án hiện chưa có dịch vụ chạy được, frontend, Compose hoặc bộ test runtime. Đường ngắn nhất đến demo là xác thực → tra cứu phòng → đặt/xem/hủy phòng, chứng minh chống đặt trùng và retry an toàn trên PostgreSQL, rồi quan sát sự kiện qua Redis Streams.
 
 ## 1. Phạm vi và bằng chứng
@@ -26,26 +28,26 @@
 
 ## 3. Ma trận tuân thủ tuần 13
 
-Cập nhật sau Phase 1 dựa trên bản yêu cầu tuần 13 do người dùng cung cấp. Chưa tìm thấy PDF để đối chiếu số trang hoặc mẫu nộp. Trạng thái đánh giá theo phạm vi của toàn bộ milestone tuần 13.
+Cập nhật sau Phase 2 dựa trên bản yêu cầu tuần 13 do người dùng cung cấp. Chưa tìm thấy PDF để đối chiếu số trang hoặc mẫu nộp. Trạng thái đánh giá theo phạm vi milestone tuần 13.
 
 | Yêu cầu | Trạng thái | Bằng chứng và khoảng trống |
 |---|---|---|
 | Phản hồi giảng viên tuần 12 và tác động | BLOCKED | Chưa có nội dung phản hồi hoặc biên bản kiểm chứng được. |
 | Backend chạy được, phân module, kết nối DB thật | COMPLETE | Năm Flask service có health/readiness; mỗi service dùng một PostgreSQL login/schema. Compose chạy cùng Nginx và Redis. |
-| Schema, migration và seed | COMPLETE | Baseline SQL giữ nguyên; version/checksum, extensions và grants được kiểm chứng trên volume mới. Seed lặp cho 2 khách sạn và 8 phòng. |
-| CRUD core và một luồng nghiệp vụ E2E | MISSING | Route đã nối qua Gateway nhưng nghiệp vụ trả 501. Auth, Hotel, Booking là backlog Phase 2. |
-| Validation nghiệp vụ, mã HTTP, xử lý lỗi | PARTIAL | Problem JSON và 401/404/405 đã kiểm tra. PostgreSQL thực thi ràng buộc booking. Validation HTTP nghiệp vụ chưa triển khai. |
-| Authentication, authorization | PARTIAL | JWT verifier và service credential local đã kiểm thử. Chưa có cấp JWT, xác thực mật khẩu, ownership hoặc chính sách refresh. |
+| Schema, migration và seed | COMPLETE | Version 001/003, checksum, extensions và grants được kiểm chứng trên volume mới. Seed lặp cho 2 khách sạn và 8 phòng. Backfill 003 đã kiểm tra trên DB thử riêng. |
+| CRUD core và một luồng nghiệp vụ E2E | COMPLETE | 11 public và 2 internal operation. Gateway E2E đăng ký → login → tìm phòng → tạo/xem/hủy → kiểm tra availability. |
+| Validation nghiệp vụ, mã HTTP, xử lý lỗi | COMPLETE | Core kiểm tra input và trả Problem JSON. PostgreSQL chống overlap; kiểm thử dependency gián đoạn trả 503. |
+| Authentication, authorization core | COMPLETE | JWT user và service credential đã chạy; xác thực mật khẩu lưu dạng hash, scope Booking theo owner, chặn ingress internal. Refresh/revoke ngoài phạm vi hiện tại. |
 | Bảo vệ cấu hình và credential | COMPLETE | Env example để trống secret, script sinh giá trị local, user DB phân quyền và ingress chỉ bind loopback. Chính sách production còn mở. |
-| Happy-path và negative API tests | PARTIAL | Smoke kiểm tra liveness/readiness, route, JWT và ingress. Chưa có test CRUD/E2E theo hợp đồng. |
-| OpenAPI đồng bộ với triển khai | PARTIAL | Hai hợp đồng semantic pass và giữ nguyên 17 operation. Route scaffold khớp; payload và mã thành công nghiệp vụ chưa triển khai. |
+| Happy-path và negative API tests core | COMPLETE | 9 Pytest đạt trên Nginx/PostgreSQL, có kiểm tra concurrency, replay, rollback và outbox. Newman chưa chạy. |
+| OpenAPI đồng bộ với triển khai | PARTIAL | Hai hợp đồng semantic pass và core có test schema cho 13 operation. Bốn operation Review/AI/Places vẫn scaffold. |
 | Backlog, issue, PR, commit và đóng góp | PARTIAL | Backlog tuần 12 và danh mục Phase 2 hiện diện. Chưa ghi issue/PR/commit mới hoặc xác nhận đóng góp cá nhân. |
-| Mục tiêu 60–70% MVP | NOT RUN | Chưa đo tỷ lệ. Phase 1 giới hạn trong hạ tầng và database, chưa có business flow. |
-| Demo ít nhất ba API liên quan và một ca lỗi/quyền | PARTIAL | Có smoke HTTP qua Gateway và DB thật. Chưa có chuỗi API nghiệp vụ. |
+| Mục tiêu 60–70% MVP | NOT RUN | Chưa chấm tỷ lệ toàn MVP. Kết quả Phase 2 đo phạm vi core. |
+| Demo ít nhất ba API liên quan và một ca lỗi/quyền | COMPLETE | Kịch bản HTTP chạy các bước core và có 401, 404 khác owner, 409 overlap/idempotency. |
 | Slide 5–7 trang và hồ sơ nộp | PARTIAL | Có báo cáo Phase 1, repo baseline, API spec và log đã lọc. Slide và báo cáo tiến độ toàn milestone chờ kết quả nghiệp vụ. |
-| Frontend, AI và pipeline Redis hoàn chỉnh | NGOÀI PHASE 1 | Nhận diện là hạng mục tiếp theo. Giữ ranh giới service, event và outbox để tích hợp sau. |
+| Frontend, AI và pipeline Redis hoàn chỉnh | PARTIAL | Phase 2 xác minh outbox PostgreSQL. Chưa triển khai relay/consumer, Review/AI/Places và giao diện. |
 
-Chi tiết lệnh, trạng thái và log tại [báo cáo hạ tầng](01-infrastructure-report.md).
+Chi tiết lệnh, trạng thái và log tại [báo cáo hạ tầng](01-infrastructure-report.md) và [báo cáo Phase 2](02-core-api-report.md).
 
 ## 4. Sai lệch và rủi ro
 

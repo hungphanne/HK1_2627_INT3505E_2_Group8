@@ -1,0 +1,6 @@
+migrate-1  | 001_initial.sql: applied
+migrate-1  | 003_booking_creation_response.sql: applied
+migrate-1  | 002_demo_seed.sql: executed; catalog totals hotels=2, rooms=8
+001_initial.sql: already applied
+003_booking_creation_response.sql: already applied
+002_demo_seed.sql: executed; catalog totals hotels=2, rooms=8

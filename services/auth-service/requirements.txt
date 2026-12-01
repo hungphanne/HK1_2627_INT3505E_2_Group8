@@ -1,1 +1,2 @@
 -r ../requirements.txt
+email-validator>=2.2,<3

@@ -1,6 +1,8 @@
 # HotelGenie — 08. Development & Testing (bản tuần 12)
 
 **Mã:** HG-DEV-08 · **Phiên bản:** v0.1 (tuần 12 – Design Review) · **Ngày:** 23/11/2026
+
+**Cập nhật tuần 13.** Core API chạy trên stack thật theo [runbook Phase 2](week13/local-development.md). [Báo cáo Phase 2](week13/02-core-api-report.md) ghi kết quả HTTP, PostgreSQL và outbox. Quy trình dưới đây lưu lại kịch bản mock của tuần 12.
 **Phạm vi:** Tuần 12 chỉ có hợp đồng thiết kế, chưa có backend. Tài liệu này hướng dẫn xem OpenAPI, chạy mock server và kịch bản demo. Phần chạy Docker Compose, kiểm thử và Newman sẽ bổ sung từ tuần 13 theo IMP-02 và IMP-15.
 
 ## 1. Yêu cầu công cụ

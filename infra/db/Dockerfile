@@ -4,6 +4,6 @@ WORKDIR /app
 COPY infra/db/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY infra/db/migrate.py .
-COPY docs/data-design/001_initial.sql docs/data-design/002_demo_seed.sql ./sql/
+COPY docs/data-design/001_initial.sql docs/data-design/002_demo_seed.sql docs/data-design/003_booking_creation_response.sql ./sql/
 USER 10001:10001
 CMD ["python", "migrate.py"]

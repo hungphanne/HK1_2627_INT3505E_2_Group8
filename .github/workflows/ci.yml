@@ -20,18 +20,25 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: docs/contracts/requirements.txt
-      - run: python -m pip install -r docs/contracts/requirements.txt
+          cache-dependency-path: |
+            docs/contracts/requirements.txt
+            tests/phase2-requirements.txt
+      - run: python -m pip install -r tests/phase2-requirements.txt
       - run: python -B docs/contracts/validate_contracts.py
       - run: python scripts/init_local_env.py
-      - run: docker compose -p hotelgenie-ci config --quiet
-      - run: docker compose -p hotelgenie-ci up --build -d --wait --wait-timeout 150
-      - run: python tests/smoke.py --project hotelgenie-ci
-      - run: docker compose -p hotelgenie-ci run --rm migrate
-      - run: python tests/smoke.py --project hotelgenie-ci
+      - run: docker compose -p hotelgenie-phase2-ci config --quiet
+      - run: docker compose -p hotelgenie-phase2-ci up --build -d --wait --wait-timeout 150
+      - run: python tests/smoke.py --project hotelgenie-phase2-ci
+      - run: docker compose -p hotelgenie-phase2-ci run --rm migrate
+      - run: python tests/smoke.py --project hotelgenie-phase2-ci
+      - run: python -B -m pytest -q -s -rA tests/test_core_api.py
+        env:
+          HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
+          HOTELGENIE_TEST_ENV: .env
+          HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:8080
       - if: always()
         run: |
           if test -s .env; then
-            docker compose -p hotelgenie-ci ps -a
-            docker compose -p hotelgenie-ci down
+            docker compose -p hotelgenie-phase2-ci ps -a
+            docker compose -p hotelgenie-phase2-ci down
           fi

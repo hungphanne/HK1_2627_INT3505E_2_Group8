@@ -51,12 +51,12 @@ Quy ước SOA: mỗi service sở hữu một năng lực nghiệp vụ; client
 
 1. Client GET hotels hoặc hotel rooms kèm bộ lọc ngày/số khách/giá; frontend không tự phán đoán khả dụng.
 2. Hotel Service lấy catalog và giá, gọi **Booking internal availability batch** nếu yêu cầu lọc theo ngày. Không được chỉ dựa vào cột `room.active`.
-3. Booking availability đọc dữ liệu booking thuộc schema của mình và trả ID phòng chưa bị chiếm theo `[check_in, check_out)`; API này là **read-only check**, không giữ chỗ.
+3. Booking availability đọc dữ liệu booking thuộc schema của mình và trả ID phòng chưa bị chiếm theo `[check_in, check_out)`; API này là **read-only check**, không giữ chỗ. Hotel kiểm tra phòng đang hoạt động trong catalog trước khi gửi batch tối đa 100 UUID.
 4. Hotel Service phối hợp room availability, trả kết quả theo thứ tự ổn định và metadata phân trang khớp tập đã lọc. Cần quy định search pagination pipeline tránh lọc sau khi cắt trang rồi tạo trang thiếu phòng. Đề xuất cho MVP seed nhỏ: lọc catalog, batch availability toàn bộ ứng viên trong giới hạn, rồi mới paginate.
 5. Booking Service khi nhận POST booking gọi Hotel internal snapshot để xác thực `room.active`, `capacity`, giá, sau đó insert với **DB transaction + exclusion constraint** (SAD ADR-02), không dựa vào kết quả bước 3. Nếu hai POST cùng lúc trùng phòng/đêm, tối đa một request tạo được booking.
 6. Không có vòng gọi lồng nhau: GET search chạy Hotel→Booking availability (chỉ DB Booking); POST booking chạy Booking→Hotel snapshot (chỉ DB Hotel).
 
-**Hai internal operations:** `GET /internal/v1/rooms/{room_id}/booking-snapshot` (Hotel); `POST /internal/v1/availability/check` (Booking). Mỗi service phải chặn truy cập từ browser/public Gateway và có credential nội bộ. YAML hiện khai báo bearerAuth **placeholder**; chưa quyết định service JWT hay phương án khác (SAD ADR-06).
+**Hai internal operations:** `GET /internal/v1/rooms/{room_id}/booking-snapshot` (Hotel); `POST /internal/v1/availability/check` (Booking). Mỗi service kiểm tra JWT máy với khóa riêng, issuer `hotelgenie-internal`, audience service nhận và subject service gọi. Gateway chặn hai route này. [Nhật ký quyết định](week13/decision-log.md)
 
 ## 5. Booking: idempotency và lỗi
 
@@ -75,11 +75,11 @@ Request minh họa trong `examples/booking-request.json`:
 
 Client gửi `Authorization: Bearer <token>` và `Idempotency-Key: <opaque-unique-key>`. `user_id` **không nhận từ body**, lấy từ JWT claim sau verify. Kết quả tạo lần đầu `201` + `Location: /api/v1/bookings/{booking_id}`, cùng body `Booking`. Cùng owner + key + body trả replay `201` + **cùng response và Location** (`Idempotent-Replayed: true`); key trùng nhưng payload khác trả `409` với `code=IDEMPOTENCY_KEY_REUSED`. Header `Idempotent-Replayed` false/lược bỏ cho lần tạo mới.
 
-**Business conflicts:** `BOOKING_OVERLAP` → 409; `ROOM_INACTIVE` hoặc guests vượt capacity → 422; snapshot service timeout → 503/504 (v1 YAML hiện liệt kê 503). `Idempotency-Key` thiếu: cần thống nhất 400 ở implementation. Dự kiến idempotency lưu cùng booking/outbox trong DB transaction; response replay không tạo event lần 2.
+**Business conflicts:** `BOOKING_OVERLAP` → 409; `ROOM_INACTIVE` hoặc guests vượt capacity → 422; snapshot timeout hoặc response sai → 503. Thiếu `Idempotency-Key` → 400. Booking, body phản hồi tạo booking và outbox được lưu cùng giao dịch PostgreSQL. Replay sau hủy vẫn trả body creation gốc, thêm `Idempotent-Replayed: true`.
 
 ### 5.2. Hủy booking
 
-`PATCH /api/v1/bookings/{booking_id}` body `{"status":"cancelled"}`. Trả `200` với Booking đã hủy. Gửi lại PATCH sau khi đã hủy: vẫn 200, body thể hiện trạng thái cancelled, **không phát `booking.cancelled` lần 2**. Access control: chỉ owner được phép; để tránh lộ resource, đề xuất 404 cho resource người khác. Quy tắc không cho hủy sau check-in **chưa chốt**, vì SRS DEC-04 vẫn mở. Nếu quy tắc được duyệt, cập nhật 409 và test tương ứng.
+`PATCH /api/v1/bookings/{booking_id}` body `{"status":"cancelled"}`. Trả `200` với Booking đã hủy. PATCH lặp lại vẫn 200 và chỉ có một bản ghi outbox `booking.cancelled`. Booking của người khác trả 404. Phase 2 áp dụng tạm thời cutoff đầu ngày check-in theo múi giờ `Asia/Ho_Chi_Minh`. Booking confirmed từ cutoff trở đi trả 409 `CANCELLATION_CLOSED`.
 
 ## 6. Review và xử lý AI bất đồng bộ
 
@@ -138,9 +138,9 @@ Các schema JSON trong thư mục `events/` yêu cầu: `event_id` (UUID), `even
 |---|---|---|
 | YAML có thể parse và tham chiếu schema nội bộ hợp lệ | Python/PyYAML, static checker | Có script kiểm tra |
 | Event example hợp JSON Schema | `jsonschema` Draft202012 | Có script kiểm tra |
-| OpenAPI spec semantic validation | `openapi-spec-validator`, Swagger Editor / Spectral | **Chưa chạy** nếu không có công cụ |
-| Endpoint khớp Flask implementation | pytest/Connexion/contract tests | Chưa triển khai |
-| Auth/Booking concurrency, event replay | pytest + Postgres/Redis | Chưa triển khai |
+| OpenAPI spec semantic validation | `openapi-spec-validator` | PASS cả hai hợp đồng trong Phase 2 |
+| Endpoint khớp Flask implementation | Pytest qua HTTP | PASS cho 11 public và 2 internal core operation |
+| Auth/Booking concurrency, idempotency và outbox | Pytest + PostgreSQL | PASS cho core; phát lại event từ Redis thuộc Phase 3 |
 | Client E2E | Postman/Newman | Chưa triển khai |
 
 ## 11. Những quyết định phải chốt trước khi **freeze** hợp đồng

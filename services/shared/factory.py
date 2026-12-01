@@ -9,6 +9,7 @@ from .config import environment
 from .database import Database
 from .http import configure_http, problem
 from .security import bearer_is_valid
+from .validation import InputError
 
 
 def create_service(service, schema, models, operations, overrides=None):
@@ -17,7 +18,7 @@ def create_service(service, schema, models, operations, overrides=None):
     app.config.update(overrides or {})
     app.logger.setLevel(logging.INFO)
     configure_http(app, service)
-    policies = {policy for _, _, _, policy in operations}
+    policies = {policy for _, _, _, policy, *_ in operations}
     if "user" in policies:
         require_key(app, "JWT_SECRET")
     if policies - {None, "user"}:
@@ -44,15 +45,21 @@ def create_service(service, schema, models, operations, overrides=None):
             return problem(503, "NOT_READY", "A required dependency is unavailable")
         return jsonify(status="ready", service=service)
 
-    def placeholder(policy):
-        def handle(**_route_parameters):
+    def operation(policy, handler):
+        def handle(**route_parameters):
             if policy and not bearer_is_valid(service, policy):
                 return problem(401, "UNAUTHORIZED", "A valid bearer token is required")
-            return problem(501, "NOT_IMPLEMENTED", "Business operation pending implementation")
+            if handler is None:
+                return problem(501, "NOT_IMPLEMENTED", "Business operation pending implementation")
+            return handler(**route_parameters)
         return handle
 
-    for name, method, rule, policy in operations:
-        api.add_url_rule(rule, name, placeholder(policy), methods=[method])
+    @app.errorhandler(InputError)
+    def invalid_input(error):
+        return problem(error.status, error.code, error.detail)
+
+    for name, method, rule, policy, *handlers in operations:
+        api.add_url_rule(rule, name, operation(policy, handlers[0] if handlers else None), methods=[method])
     app.register_blueprint(infrastructure)
     app.register_blueprint(api)
     return app

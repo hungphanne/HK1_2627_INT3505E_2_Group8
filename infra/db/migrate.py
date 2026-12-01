@@ -11,6 +11,7 @@ SCHEMAS = ("auth", "hotel", "booking", "review", "ai")
 OWNER = sql.Identifier("hg_owner")
 SQL_DIR = Path(__file__).with_name("sql")
 LOCK_KEY = 108033649
+MIGRATIONS = ("001_initial.sql", "003_booking_creation_response.sql")
 
 
 def run_sql(connection, name):
@@ -40,17 +41,7 @@ def provision(connection, database_name, passwords):
             role, database, sql.Identifier(schema)))
 
 
-def migrate(connection):
-    connection.execute("SET LOCAL ROLE hg_owner")
-    connection.execute("CREATE SCHEMA IF NOT EXISTS migration_meta")
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS migration_meta.versions (
-            version text PRIMARY KEY,
-            sha256 text NOT NULL,
-            applied_at timestamptz NOT NULL DEFAULT now()
-        )
-    """)
-    filename = "001_initial.sql"
+def apply_migration(connection, filename):
     digest = hashlib.sha256((SQL_DIR / filename).read_text(encoding="utf-8").encode()).hexdigest()
     applied = connection.execute(
         "SELECT sha256 FROM migration_meta.versions WHERE version = %s", (filename,)
@@ -63,6 +54,19 @@ def migrate(connection):
     connection.execute("INSERT INTO migration_meta.versions(version, sha256) VALUES (%s, %s)",
                        (filename, digest))
     return "applied"
+
+
+def migrate(connection):
+    connection.execute("SET LOCAL ROLE hg_owner")
+    connection.execute("CREATE SCHEMA IF NOT EXISTS migration_meta")
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS migration_meta.versions (
+            version text PRIMARY KEY,
+            sha256 text NOT NULL,
+            applied_at timestamptz NOT NULL DEFAULT now()
+        )
+    """)
+    return {filename: apply_migration(connection, filename) for filename in MIGRATIONS}
 
 
 def grant(connection, schema):
@@ -85,7 +89,7 @@ def main():
                          password=os.environ["POSTGRES_PASSWORD"], connect_timeout=5) as connection:
         connection.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
         provision(connection, database, passwords)
-        status = migrate(connection)
+        versions = migrate(connection)
         for schema in SCHEMAS:
             grant(connection, schema)
         seed = os.getenv("DEMO_SEED", "0") == "1"
@@ -93,7 +97,8 @@ def main():
             run_sql(connection, "002_demo_seed.sql")
             hotels = connection.execute("SELECT count(*) FROM hotel.hotels").fetchone()[0]
             rooms = connection.execute("SELECT count(*) FROM hotel.rooms").fetchone()[0]
-    print(f"001_initial.sql: {status}")
+    for filename, status in versions.items():
+        print(f"{filename}: {status}")
     if seed:
         print(f"002_demo_seed.sql: executed; catalog totals hotels={hotels}, rooms={rooms}")
 

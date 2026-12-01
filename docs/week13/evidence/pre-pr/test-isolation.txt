@@ -1,0 +1,1 @@
+PASS isolation guard rejects a Gateway from a different Compose project before HTTP

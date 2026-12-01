@@ -559,6 +559,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookingList'
+        '400':
+          description: Tham số phân trang không hợp lệ
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '401':
           description: Chưa xác thực
           content:

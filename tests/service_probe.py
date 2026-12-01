@@ -94,8 +94,11 @@ def check_security(client, schema):
     assert call(claims, secret + "different").status_code == 401
     assert call({**claims, "aud": "wrong-audience"}).status_code == 401
     assert call({**claims, "exp": 0}).status_code == 401
-    assert call(claims).status_code == 501
-    print(f"PASS {schema}: missing, wrong signature/audience and expired JWT rejected; valid JWT reaches scaffold")
+    expected = {"auth": 401, "booking": 400, "hotel": 200, "review": 501}
+    if internal:
+        assert call({**claims, "sub": "unrelated-service"}).status_code == 401
+    assert call(claims).status_code == expected[schema]
+    print(f"PASS {schema}: missing, wrong signature/audience and expired JWT rejected; valid JWT reaches handler")
 
 
 data = app.extensions["data"]

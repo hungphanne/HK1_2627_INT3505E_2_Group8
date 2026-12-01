@@ -20,7 +20,7 @@ def configure_http(app, service):
     @app.before_request
     def get_request_id():
         # Generate an ID locally rather than logging arbitrary caller input.
-        g.request_id = uuid4().hex
+        g.request_id = str(uuid4())
 
     @app.after_request
     def log_response(response):

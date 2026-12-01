@@ -13,3 +13,15 @@ Các lựa chọn dưới đây áp dụng cho môi trường phát triển Phas
 | D-06/D-12 · Redis Streams | Giữ Redis, các schema event, outbox và dedupe. Smoke chỉ thử XADD/XLEN trên key thử nghiệm cô lập. | Chốt consumer group, reclaim, retry, DLQ, retention, persistence, ACL và tương quan UUID DB với ID envelope trước relay/worker. |
 
 Chưa chốt hợp đồng nghiệp vụ về hủy booking, replay sau hủy, eligibility review, availability pagination, Gemini và Places. Các tệp OpenAPI, event schema và DDL tuần 12 vẫn là baseline. Không có thay đổi operation ID hoặc semantics đã mô tả.
+
+## Phase 2 · Chính sách triển khai local
+
+Những lựa chọn dưới đây dùng cho bản triển khai và kiểm thử Phase 2. Các nội dung còn mở ở Phase 1 vẫn cần xác nhận trước khi coi là chính sách production.
+
+| Quyết định | Chính sách và lý do | Kiểm tra |
+| --- | --- | --- |
+| D-02 và ngày lưu trú · Tạm thời | Ngày nghiệp vụ theo `Asia/Ho_Chi_Minh`. POST nhận ngày check-in từ hôm nay, check-out phải sau check-in. Chỉ chuyển từ confirmed sang cancelled trước ngày check-in theo đề xuất SRS DEC-04. PATCH lần nữa vẫn 200. Search/availability nhận cặp ngày hợp lệ, dùng khoảng nửa mở. | `test_invalid_booking_and_cancellation_cutoff`, `test_gateway_end_to_end` |
+| D-04 · Mặc định Phase 1 + TTL tạm thời | Giữ HS256, issuer `hotelgenie`, audience `hotelgenie-api`, subject UUID. Access token sống 900 giây. Scope Booking lấy từ subject. Auth chuẩn hóa email, kiểm tra cú pháp, dùng scrypt của Werkzeug. API giới hạn password 1.024 ký tự để kiểm soát đầu vào. Refresh/revoke chưa triển khai. | `test_authentication`, `test_concurrent_duplicate_email` và probe Phase 1 |
+| D-05 · Giữ guard Phase 1 | JWT máy dùng khóa riêng, issuer `hotelgenie-internal`, audience service nhận và subject service gọi, TTL 30 giây. HTTP client đặt timeout socket 2 giây, không tự retry; dependency lỗi/malformed trả 503. | `test_internal_operations_and_dependency_failures` và probe Phase 1 |
+| D-10 · Phân trang | Hotel nhận sort theo whitelist, thêm ID để ổn định. Room sắp theo giá tăng và ID. Availability lọc trước khi phân trang, batch tối đa 100 phòng. Booking list chỉ có page/per_page, mặc định 1/20, mới nhất trước và tie-break bằng ID. Khai báo bổ sung 400 cho tham số list Booking sai. | `test_catalog_and_filters`, `test_gateway_end_to_end` |
+| Replay và outbox | Scope key theo owner + route. Chuẩn hóa UUID/ngày trước khi hash. Advisory lock theo scope bảo vệ request đồng thời, unique PK giữ bất biến. Migration 003 lưu body 201 gốc. UUID request cục bộ dùng làm correlation ID. Ghi outbox cùng transaction, publisher xử lý ở Phase 3. | E2E, hai ca cạnh tranh PostgreSQL và test rollback |

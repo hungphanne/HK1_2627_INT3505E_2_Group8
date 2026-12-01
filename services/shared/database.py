@@ -1,4 +1,5 @@
 """Map SQLAlchemy models from the migration-owned PostgreSQL definitions."""
+from threading import Lock
 from sqlalchemy import MetaData, Table, create_engine, select, table
 from sqlalchemy.orm import registry, sessionmaker
 
@@ -10,6 +11,15 @@ class Database:
         self.session = sessionmaker(self.engine)
         self.schema = schema
         self.models = models
+        self._mapped = None
+        self._mapping_lock = Lock()
+
+    @property
+    def orm(self):
+        with self._mapping_lock:
+            if self._mapped is None:
+                self._mapped = self.map_models()
+            return self._mapped
 
     def ping(self):
         with self.engine.connect() as connection:
@@ -22,7 +32,9 @@ class Database:
         with self.engine.connect() as connection:
             tables = {name: Table(name, mapping.metadata, autoload_with=connection,
                                   resolve_fks=False) for name in self.models.values()}
+        classes = {}
         for model, name in self.models.items():
             mapped_class = type(model, (), {"__module__": __name__})
             mapping.map_imperatively(mapped_class, tables[name])
-        return {mapper.class_.__name__: mapper.class_ for mapper in mapping.mappers}
+            classes[model] = mapped_class
+        return classes
