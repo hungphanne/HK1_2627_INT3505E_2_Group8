@@ -1,0 +1,16 @@
+{
+  "event_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee3",
+  "event_type": "review.moderated",
+  "event_version": 1,
+  "occurred_at": "2026-11-19T03:05:00Z",
+  "correlation_id": "example-review.moderated",
+  "producer": "ai-service",
+  "payload": {
+    "review_id": "11111111-1111-4111-8111-111111111111",
+    "submission_event_id": "22222222-2222-4222-8222-222222222222",
+    "submission_version": 1,
+    "sentiment": "positive",
+    "moderation_status": "approved",
+    "reason": "Example only"
+  }
+}

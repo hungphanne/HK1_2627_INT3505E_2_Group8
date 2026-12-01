@@ -1,0 +1,30 @@
+AI search
+
+$ curl -i -X 'POST' \                                                                                                                                                                                       
+  'http://localhost:4010/api/v1/ai/searches' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "prompt": "Phòng ở Đà Nẵng cho 2 người từ 19/12 đến 21/12, dưới 1,2 triệu"
+}'
+
+GET room_id
+
+$ curl -i -X 'GET' \                                                                                                                                                                                         
+  'http://localhost:4010/api/v1/hotels/10000000-0000-4000-8000-000000000001/rooms?check_in=2026-12-19&check_out=2026-12-21&guests=2&min_price_vnd=500000&max_price_vnd=1500000&page=1&per_page=20' \
+  -H 'accept: */*'
+
+Booking 
+
+$ curl -i -X 'POST' \
+  'http://localhost:4010/api/v1/bookings' \
+  -H 'accept: */*' \
+  -H 'Idempotency-Key: demo-booking-001' \
+  -H 'Authorization: Bearer demo' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "room_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "check_in": "2026-11-25",
+  "check_out": "2026-11-25",
+  "guests": 1
+}'

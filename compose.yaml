@@ -1,0 +1,148 @@
+x-runtime: &runtime
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+  networks: [backend, edge]
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=2).close()"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+  environment: &runtime-env
+    DB_HOST: postgres
+    DB_NAME: hotelgenie
+    REDIS_URL: redis://redis:6379/0
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hotelgenie
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "hotelgenie"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/db/Dockerfile
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_NAME: hotelgenie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      DEMO_SEED: ${DEMO_SEED:-1}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
+      HOTEL_DB_PASSWORD: ${HOTEL_DB_PASSWORD:?Set HOTEL_DB_PASSWORD}
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Set BOOKING_DB_PASSWORD}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:?Set REVIEW_DB_PASSWORD}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?Set AI_DB_PASSWORD}
+
+  auth-service:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_auth
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+
+  hotel-service:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: services/hotel-service/Dockerfile
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_hotel
+      DB_PASSWORD: ${HOTEL_DB_PASSWORD:?Set HOTEL_DB_PASSWORD}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:?Set INTERNAL_JWT_SECRET}
+
+  booking-service:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: services/booking-service/Dockerfile
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_booking
+      DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Set BOOKING_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:?Set INTERNAL_JWT_SECRET}
+
+  review-service:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: services/review-service/Dockerfile
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_review
+      DB_PASSWORD: ${REVIEW_DB_PASSWORD:?Set REVIEW_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+
+  ai-service:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: services/ai-service/Dockerfile
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_ai
+      DB_PASSWORD: ${AI_DB_PASSWORD:?Set AI_DB_PASSWORD}
+
+  gateway:
+    image: nginx:1.28-alpine
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      hotel-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+      review-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    networks: [edge]
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  backend:
+    internal: true
+  edge:
+
+volumes:
+  postgres-data:

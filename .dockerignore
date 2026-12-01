@@ -1,0 +1,14 @@
+**
+!services/
+!services/**
+!infra/
+!infra/db/
+!infra/db/**
+!docs/
+!docs/data-design/
+!docs/data-design/001_initial.sql
+!docs/data-design/002_demo_seed.sql
+**/__pycache__/
+**/.venv/
+**/.env
+**/.env.*

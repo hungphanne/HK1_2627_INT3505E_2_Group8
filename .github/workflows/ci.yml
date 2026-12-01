@@ -1,0 +1,37 @@
+name: HotelGenie infrastructure
+
+on:
+  pull_request:
+    branches: [project]
+  push:
+    branches: [project]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs/contracts/requirements.txt
+      - run: python -m pip install -r docs/contracts/requirements.txt
+      - run: python -B docs/contracts/validate_contracts.py
+      - run: python scripts/init_local_env.py
+      - run: docker compose -p hotelgenie-ci config --quiet
+      - run: docker compose -p hotelgenie-ci up --build -d --wait --wait-timeout 150
+      - run: python tests/smoke.py --project hotelgenie-ci
+      - run: docker compose -p hotelgenie-ci run --rm migrate
+      - run: python tests/smoke.py --project hotelgenie-ci
+      - if: always()
+        run: |
+          if test -s .env; then
+            docker compose -p hotelgenie-ci ps -a
+            docker compose -p hotelgenie-ci down
+          fi

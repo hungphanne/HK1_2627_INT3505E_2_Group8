@@ -1,0 +1,6 @@
+Flask>=3.1,<4
+SQLAlchemy>=2.0,<2.1
+psycopg[binary]>=3.2,<4
+redis>=5,<8
+PyJWT>=2.10,<3
+gunicorn>=23,<27

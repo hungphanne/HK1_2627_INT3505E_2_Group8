@@ -1,40 +1,68 @@
-"""Offline static checks for HotelGenie contracts; NOT an API implementation test."""
+"""Offline semantic validation of HotelGenie API and event contracts."""
 import json
 from pathlib import Path
+
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
+from openapi_schema_validator import OAS30Validator
+from openapi_spec_validator import validate_spec
 
 ROOT = Path(__file__).resolve().parent
-ALLOWED_HTTP = {'get','post','patch','put','delete','head','options','trace'}
-for filename in ('openapi-public.yaml', 'openapi-internal.yaml'):
-    spec = yaml.safe_load((ROOT / filename).read_text(encoding='utf8'))
-    assert spec['openapi'] == '3.0.3'
-    assert spec['paths']
-    schemas = spec['components']['schemas']
-    for path, methods in spec['paths'].items():
-        assert path.startswith('/api/v1/') or path.startswith('/internal/v1/')
-        for method, op in methods.items():
-            assert method in ALLOWED_HTTP
-            assert op.get('operationId') and op.get('tags') and op.get('responses')
-    refs=[]
-    def walk(o):
-        if isinstance(o,dict):
-            for k,v in o.items():
-                if k=='$ref':refs.append(v)
-                else:walk(v)
-        elif isinstance(o,list):
-            for v in o:walk(v)
-    walk(spec)
-    for ref in refs:
-        assert ref.startswith('#/components/schemas/'), ref
-        assert ref.rsplit('/',1)[-1] in schemas, ref
-    print(f'PASS parse/ref: {filename}; {sum(len(x) for x in spec["paths"].values())} operations')
-for file in sorted((ROOT/'events').glob('*.schema.json')):
-    schema=json.loads(file.read_text(encoding='utf8'))
-    Draft202012Validator.check_schema(schema)
-    print(f'PASS event JSON Schema: {file.name}')
-example=json.loads((ROOT/'examples'/'review-submitted.event.json').read_text(encoding='utf8'))
-schema=json.loads((ROOT/'events'/'review.submitted.schema.json').read_text(encoding='utf8'))
-Draft202012Validator(schema,format_checker=FormatChecker()).validate(example)
-print('PASS review submitted example against schema')
-print('NOTE: structural/static check only; no HTTP server, Redis, Spectral or OpenAPI semantic validation executed.')
+HTTP_METHODS = {"get", "post", "patch", "put", "delete", "head", "options", "trace"}
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validate_openapi():
+    specs = {}
+    operation_ids = set()
+    for name, prefix in (("public", "/api/v1/"), ("internal", "/internal/v1/")):
+        filename = f"openapi-{name}.yaml"
+        spec = yaml.safe_load((ROOT / filename).read_text(encoding="utf-8"))
+        assert spec["openapi"] == "3.0.3"
+        validate_spec(spec)
+        assert spec["paths"], filename
+        count = 0
+        for route, item in spec["paths"].items():
+            assert route.startswith(prefix), route
+            for method in item.keys() & HTTP_METHODS:
+                op = item[method]
+                assert op["operationId"] not in operation_ids, op["operationId"]
+                assert op["tags"] and op["responses"], op["operationId"]
+                operation_ids.add(op["operationId"])
+                count += 1
+        specs[name] = spec
+        print(f"PASS OpenAPI 3.0.3 semantic: {filename}; {count} operations")
+    for filename, model in (("booking-request.json", "BookingRequest"),
+                            ("booking-response.json", "Booking")):
+        schema = specs["public"]["components"]["schemas"][model]
+        OAS30Validator(schema, format_checker=OAS30Validator.FORMAT_CHECKER).validate(
+            read_json(ROOT / "examples" / filename)
+        )
+        print(f"PASS OpenAPI example: {filename}")
+
+
+def validate_events():
+    validators = {}
+    for file in sorted((ROOT / "events").glob("*.schema.json")):
+        schema = read_json(file)
+        Draft202012Validator.check_schema(schema)
+        event_type = schema["properties"]["event_type"]["const"]
+        assert event_type == file.name.removesuffix(".schema.json") and event_type not in validators
+        validators[event_type] = Draft202012Validator(schema, format_checker=FormatChecker())
+        print(f"PASS event schema: {file.name}")
+    covered = set()
+    for file in sorted((ROOT / "examples").glob("*.event.json")):
+        example = read_json(file)
+        event_type = example["event_type"]
+        validators[event_type].validate(example)
+        covered.add(event_type)
+        print(f"PASS event example: {file.name}")
+    assert covered == validators.keys(), "Every event type must have an example"
+
+
+if __name__ == "__main__":
+    validate_openapi()
+    validate_events()
