@@ -1,0 +1,2 @@
+-r phase2-requirements.txt
+-r ../services/review-service/requirements.txt

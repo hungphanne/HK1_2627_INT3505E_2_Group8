@@ -49,7 +49,7 @@ for method, path, status in (
     ("GET", hotel + "/rooms", 200), ("GET", room, 200),
     ("POST", "/api/v1/bookings", 401), ("GET", "/api/v1/bookings", 401),
     ("GET", booking, 401), ("PATCH", booking, 401),
-    ("POST", "/api/v1/reviews", 401), ("GET", hotel + "/reviews", 501),
+    ("POST", "/api/v1/reviews", 401), ("GET", hotel + "/reviews", 200),
     ("POST", "/api/v1/ai/searches", 501), ("GET", hotel + "/nearby-places", 501),
 ):
     check_gateway(path, status, method, upstream=True)

@@ -94,7 +94,7 @@ def check_security(client, schema):
     assert call(claims, secret + "different").status_code == 401
     assert call({**claims, "aud": "wrong-audience"}).status_code == 401
     assert call({**claims, "exp": 0}).status_code == 401
-    expected = {"auth": 401, "booking": 400, "hotel": 200, "review": 501}
+    expected = {"auth": 401, "booking": 400, "hotel": 200, "review": 400}
     if internal:
         assert call({**claims, "sub": "unrelated-service"}).status_code == 401
     assert call(claims).status_code == expected[schema]

@@ -23,7 +23,11 @@ jobs:
           cache-dependency-path: |
             docs/contracts/requirements.txt
             tests/phase2-requirements.txt
-      - run: python -m pip install -r tests/phase2-requirements.txt
+            tests/review-requirements.txt
+            services/requirements.txt
+            services/review-service/requirements.txt
+      - run: python -m pip install -r tests/review-requirements.txt
+      - run: python -B -m pytest -q tests/test_review_service.py
       - run: python -B docs/contracts/validate_contracts.py
       - run: python scripts/init_local_env.py
       - run: docker compose -p hotelgenie-phase2-ci config --quiet
@@ -31,7 +35,7 @@ jobs:
       - run: python tests/smoke.py --project hotelgenie-phase2-ci
       - run: docker compose -p hotelgenie-phase2-ci run --rm migrate
       - run: python tests/smoke.py --project hotelgenie-phase2-ci
-      - run: python -B -m pytest -q -s -rA tests/test_core_api.py
+      - run: python -B -m pytest -q -s -rA tests/test_core_api.py tests/test_review_api.py
         env:
           HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
           HOTELGENIE_TEST_ENV: .env
