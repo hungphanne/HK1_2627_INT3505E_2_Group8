@@ -16,5 +16,9 @@ with args.output.open("x", encoding="utf-8") as output:
         key, value = line.split("=", 1)
         if key == "GATEWAY_PORT":
             value = str(args.gateway_port)
-        output.write(f"{key}={value or secrets.token_hex(32)}\n")
+        elif key == "GEMINI_API_KEY":
+            value = ""
+        else:
+            value = value or secrets.token_hex(32)
+        output.write(f"{key}={value}\n")
 print(f"Wrote local environment file: {args.output}")
