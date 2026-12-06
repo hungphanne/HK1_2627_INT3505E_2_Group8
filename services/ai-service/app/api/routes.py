@@ -1,6 +1,86 @@
-"""Phase 1 routes copied from the public and internal contracts."""
+import os
+
+from flask import current_app, jsonify
+
+from shared.http import problem
+from shared.validation import query_args, query_int, resource_id
+
+from ..adapters import OsmPlacesProvider, SeedPlacesProvider
+from ..clients import HttpHotelClient
+from ..ports import (
+    PlacesProviderError,
+    PlacesProviderRateLimitError,
+    PlacesProviderUnavailableError,
+)
+from ..services import get_nearby_places_for_hotel
+
+
+def _get_hotel_client():
+    injected = current_app.extensions.get("hotel_client")
+    if injected is not None:
+        return injected
+    return HttpHotelClient()
+
+
+def _get_seed_places_provider():
+    seed_path = current_app.config.get("PLACES_SEED_PATH") or os.getenv("PLACES_SEED_PATH", "")
+    return SeedPlacesProvider(seed_path=seed_path or None)
+
+
+def _get_places_provider():
+    injected = current_app.extensions.get("places_provider")
+    if injected is not None:
+        return injected
+
+    provider = str(current_app.config.get("PLACES_PROVIDER") or os.getenv("PLACES_PROVIDER", "seed")).strip().lower()
+    timeout = float(
+        current_app.config.get("PLACES_TIMEOUT_SECONDS")
+        or os.getenv("PLACES_TIMEOUT_SECONDS", "5")
+    )
+    if provider == "seed":
+        return _get_seed_places_provider()
+    if provider == "osm":
+        return OsmPlacesProvider(timeout_seconds=timeout)
+    if provider == "google":
+        raise PlacesProviderUnavailableError("Google Places provider is not configured")
+    raise PlacesProviderUnavailableError(f"Unsupported PLACES_PROVIDER: {provider}")
+
+
+def get_nearby_places(hotel_id):
+    hotel_uuid = str(resource_id(hotel_id))
+    args = query_args("category", "radius_m")
+    category = args.get("category")
+    radius_m = query_int(args, "radius_m", minimum=100, maximum=5000, default=1000)
+
+    fallback = current_app.extensions.get("places_fallback_provider") or _get_seed_places_provider()
+    try:
+        try:
+            primary = _get_places_provider()
+        except PlacesProviderError as exc:
+            current_app.logger.warning("places_provider_init_fallback error=%s", exc)
+            primary = fallback
+
+        result = get_nearby_places_for_hotel(
+            hotel_id=hotel_uuid,
+            hotel_client=_get_hotel_client(),
+            places_provider=primary,
+            fallback_provider=fallback,
+            category=category,
+            radius_m=radius_m,
+        )
+    except PlacesProviderRateLimitError as exc:
+        current_app.logger.warning("places_provider_rate_limited: %s", exc)
+        response = problem(429, "AI_RATE_LIMITED", "Too many places requests; please retry later")
+        response.headers["Retry-After"] = "5"
+        return response
+    except PlacesProviderError as exc:
+        current_app.logger.warning("places_provider_unavailable: %s", exc)
+        return problem(503, "DEPENDENCY_UNAVAILABLE", "Places provider is unavailable")
+
+    return jsonify(result)
+
 
 OPERATIONS = (
     ("searchHotelsNaturalLanguage", "POST", "/api/v1/ai/searches", None),
-    ("getNearbyPlaces", "GET", "/api/v1/hotels/<hotel_id>/nearby-places", None),
+    ("getNearbyPlaces", "GET", "/api/v1/hotels/<hotel_id>/nearby-places", None, get_nearby_places),
 )
