@@ -15,6 +15,8 @@ x-runtime: &runtime
     DB_HOST: postgres
     DB_NAME: hotelgenie
     REDIS_URL: redis://redis:6379/0
+    REDIS_CONNECT_TIMEOUT_SECONDS: ${REDIS_CONNECT_TIMEOUT_SECONDS:-2}
+    REDIS_SOCKET_TIMEOUT_SECONDS: ${REDIS_SOCKET_TIMEOUT_SECONDS:-5}
 
 services:
   postgres:
@@ -34,6 +36,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
     networks: [backend]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -84,7 +87,7 @@ services:
 
   booking-service:
     <<: *runtime
-    build:
+    build: &booking-build
       context: .
       dockerfile: services/booking-service/Dockerfile
     environment:
@@ -93,6 +96,51 @@ services:
       DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Set BOOKING_DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       INTERNAL_JWT_SECRET: ${INTERNAL_JWT_SECRET:?Set INTERNAL_JWT_SECRET}
+
+  booking-relay:
+    build: *booking-build
+    profiles: [relay]
+    command: ["python", "-m", "app.outbox_worker"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_booking
+      DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Set BOOKING_DB_PASSWORD}
+      OUTBOX_RELAY_BATCH_SIZE: ${OUTBOX_RELAY_BATCH_SIZE:-20}
+      OUTBOX_RELAY_POLL_INTERVAL_SECONDS: ${OUTBOX_RELAY_POLL_INTERVAL_SECONDS:-1}
+      OUTBOX_RELAY_MAX_BACKOFF_SECONDS: ${OUTBOX_RELAY_MAX_BACKOFF_SECONDS:-15}
+
+  booking-consumer:
+    build: *booking-build
+    profiles: [consumer]
+    command: ["python", "-m", "app.event_consumer"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_booking
+      DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Set BOOKING_DB_PASSWORD}
+      STREAM_CONSUMER_BATCH_SIZE: ${STREAM_CONSUMER_BATCH_SIZE:-10}
+      STREAM_CONSUMER_BLOCK_MS: ${STREAM_CONSUMER_BLOCK_MS:-1000}
+      STREAM_MAX_ATTEMPTS: ${STREAM_MAX_ATTEMPTS:-5}
+      STREAM_RECLAIM_IDLE_MS: ${STREAM_RECLAIM_IDLE_MS:-30000}
+      STREAM_RETRY_DELAYS_SECONDS: ${STREAM_RETRY_DELAYS_SECONDS:-30,60,120,240}
+      STREAM_RECLAIM_BATCH_SIZE: ${STREAM_RECLAIM_BATCH_SIZE:-10}
+      STREAM_RECLAIM_INTERVAL_SECONDS: ${STREAM_RECLAIM_INTERVAL_SECONDS:-1}
+      STREAM_HANDLER_TIMEOUT_MS: ${STREAM_HANDLER_TIMEOUT_MS:-10000}
 
   review-service:
     <<: *runtime

@@ -1,0 +1,8 @@
+# Loopback-only endpoints for a disposable relay test project.
+services:
+  postgres:
+    networks: [backend, edge]
+    ports: ["127.0.0.1:${HOTELGENIE_TEST_PG_PORT:-}:5432"]
+  redis:
+    networks: [backend, edge]
+    ports: ["127.0.0.1:${HOTELGENIE_TEST_REDIS_PORT:-}:6379"]
