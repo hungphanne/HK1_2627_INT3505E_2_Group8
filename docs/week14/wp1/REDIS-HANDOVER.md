@@ -116,6 +116,17 @@ docker compose --env-file $env:HOTELGENIE_DEPLOY_ENV -p $env:HOTELGENIE_DEPLOY_P
 ```
 
 4. Đợi `aof_enabled:1`, `aof_rewrite_in_progress:0`, `aof_rewrite_scheduled:0`, `aof_last_bgrewrite_status:ok` và `aof_last_write_status:ok`. Xác nhận AOF nằm trong mount sẽ được giữ lại. Nếu chưa đạt, giữ tiến trình hiện tại và xử lý lỗi hoặc phục hồi theo bản sao trước khi triển khai.
-5. Lưu cấu hình tương đương cho lần khởi động tiếp theo. Compose của WP1 dùng `redis-server --appendonly yes --appendfsync always`. Khi đến lượt triển khai đã duyệt, giữ đúng mount `/data` và tránh tái tạo anonymous volume hoặc chạy `down -v`. Đối soát lại key count, stream length, group/PEL, AOF và log khởi động trước khi bật writers/workers.
+5. Lưu cấu hình tương đương cho lần khởi động tiếp theo. Compose của WP1 dùng `redis-server --appendonly yes --appendfsync always`. Nếu stack cũ còn dùng anonymous volume, chuyển mount theo quy trình bên dưới trước khi áp dụng Compose mới.
 
 AOF không thay thế backup. Khi mất toàn bộ storage, cần khôi phục broker hoặc tái phát có kiểm soát từ durable outbox. [Redis persistence và quy trình chuyển RDB sang AOF](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
+
+## Chuyển anonymous volume sang named volume
+
+Compose mới gắn `redis-data` vào `/data`. Với project mặc định, Docker đặt tên `<project>_redis-data`. Stack mới dùng volume này ngay. Stack cũ có dữ liệu cần sao chép toàn bộ `/data` trước lần recreate đầu tiên. `down` giữ anonymous volume trên đĩa nhưng `up` không tự gắn lại nó.
+
+1. Trong cửa sổ bảo trì đã duyệt, xác nhận đúng Docker context, project, ENV và Redis container. Đọc riêng `.Mounts` qua Docker inspect để ghi tên volume nguồn gắn vào `/data`. Dừng luồng ghi và worker, ghi mốc DBSIZE, stream IDs, group/PEL, DLQ và `published_at`. Hoàn tất backup có kiểm tra phục hồi và xác minh AOF ổn định theo mục trên.
+2. Dừng Redis nguồn một cách graceful và xác nhận không còn tiến trình ghi vào nguồn. Ghi tên volume nguồn và giữ volume đó để rollback. Kiểm tra named volume đích chưa tồn tại hoặc do bảo trì tạo và xác nhận rỗng. Dùng đúng project, ENV và Compose file mới để chạy `docker compose ... create --no-deps redis`. Lệnh có thể thay container cũ, tạo named volume và để container mới ở trạng thái dừng. Xác nhận mount đích qua inspect trước khi chép.
+3. Dùng container trợ giúp với mount nguồn **read-only** và mount đích read-write. Kiểm tra đích vẫn rỗng trong container. Sao chép toàn bộ nội dung (bao gồm file ẩn, quyền và owner), chẳng hạn chạy `cp -a /source/. /target/` trong image Redis Alpine với đúng hai mount đã xác minh. Với Redis 7, giữ nguyên cả thư mục AOF, manifest và các segment. So sánh file, kích thước và checksum trước khi khởi động Redis đích.
+4. Khởi động riêng Redis với Compose mới. Kiểm tra mount gắn đúng named volume, AOF ở trạng thái tốt và dữ liệu khớp mốc ở bước 1, gồm PEL, DLQ và outbox marker. Sau khi khớp mới chạy lại workers và mở writer. Nếu lỗi, giữ writer dừng, dừng Redis đích, khởi động Redis từ volume nguồn và cấu hình cũ qua override mount tường minh, sau đó kiểm tra lại trước khi mở ghi.
+
+Giữ backup và volume nguồn qua thời gian nghiệm thu. Không dùng `down -v` hoặc prune trong quy trình này. Không thực hiện chuyển dữ liệu trên volume thật trong lần kiểm thử hotfix.

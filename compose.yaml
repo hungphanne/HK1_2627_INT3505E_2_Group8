@@ -37,6 +37,8 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    volumes:
+      - redis-data:/data
     networks: [backend]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -194,3 +196,4 @@ networks:
 
 volumes:
   postgres-data:
+  redis-data:

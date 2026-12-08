@@ -14,6 +14,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
+      HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:8080
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -25,22 +28,19 @@ jobs:
             tests/phase2-requirements.txt
       - run: python -m pip install -r tests/phase2-requirements.txt
       - run: python -B docs/contracts/validate_contracts.py
-      - run: python scripts/init_local_env.py
-      - run: docker compose -p hotelgenie-phase2-ci config --quiet
-      - run: docker compose -p hotelgenie-phase2-ci up --build -d --wait --wait-timeout 150
-      - run: python tests/smoke.py --project hotelgenie-phase2-ci
-      - run: docker compose -p hotelgenie-phase2-ci run --rm migrate
-      - run: python tests/smoke.py --project hotelgenie-phase2-ci
+      - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-core.env" >> "$GITHUB_ENV"
+      - run: python scripts/init_local_env.py --output "$HOTELGENIE_TEST_ENV"
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" config --quiet
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" up --build -d --wait --wait-timeout 150
+      - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" run --rm migrate
+      - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
       - run: python -B -m pytest -q -s -rA tests/test_core_api.py
-        env:
-          HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
-          HOTELGENIE_TEST_ENV: .env
-          HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:8080
       - if: always()
         run: |
-          if test -s .env; then
-            docker compose -p hotelgenie-phase2-ci ps -a || true
-            docker compose -p hotelgenie-phase2-ci down
+          if test -s "$HOTELGENIE_TEST_ENV"; then
+            docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" ps -a || true
+            docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" down
           fi
 
   messaging:
@@ -62,10 +62,11 @@ jobs:
             tests: tests/test_booking_consumer.py
           - suite: reliability
             tests: tests/test_stream_reliability.py
+          - suite: relay-persistence
+            tests: tests/test_redis_persistence.py
     env:
       COMPOSE_FILE: compose.yaml:tests/compose.outbox-relay.yaml
       HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-${{ matrix.suite }}-ci-${{ github.run_id }}-${{ github.run_attempt }}
-      HOTELGENIE_TEST_ENV: .env.phase2-messaging-ci
       HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:18084
       # Stable loopback bindings allow the reliability suite to restart PostgreSQL and Redis.
       HOTELGENIE_TEST_PG_PORT: "18085"
@@ -80,6 +81,7 @@ jobs:
             docs/contracts/requirements.txt
             tests/phase2-requirements.txt
       - run: python -m pip install -r tests/phase2-requirements.txt
+      - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-messaging.env" >> "$GITHUB_ENV"
       - name: Start isolated Compose services
         env:
           MESSAGING_SUITE: ${{ matrix.suite }}
@@ -123,6 +125,13 @@ jobs:
               names = ", ".join(case.attrib["name"] for case in skipped)
               raise SystemExit(f"Messaging CI requires all tests to run. Skipped: {names}")
           PY
+      - name: Save Redis recreation evidence
+        if: always() && matrix.suite == 'relay-persistence'
+        uses: actions/upload-artifact@v4
+        with:
+          name: redis-compose-recreation
+          path: ${{ runner.temp }}/redis-relay-persistence.xml
+          if-no-files-found: ignore
       - name: Clean up isolated Compose project
         if: always()
         run: |
