@@ -1,0 +1,12 @@
+PASS OpenAPI 3.0.3 semantic: openapi-public.yaml; 15 operations
+PASS OpenAPI 3.0.3 semantic: openapi-internal.yaml; 2 operations
+PASS OpenAPI example: booking-request.json
+PASS OpenAPI example: booking-response.json
+PASS event schema: booking.cancelled.schema.json
+PASS event schema: booking.created.schema.json
+PASS event schema: review.moderated.schema.json
+PASS event schema: review.submitted.schema.json
+PASS event example: booking-cancelled.event.json
+PASS event example: booking-created.event.json
+PASS event example: review-moderated.event.json
+PASS event example: review-submitted.event.json

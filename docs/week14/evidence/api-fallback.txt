@@ -1,0 +1,52 @@
+{
+  "scenario": "fallback_timeout_to_seed",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?category=food&radius_m=1000",
+  "status": 200,
+  "content_type": "application/json",
+  "request_id": "1c35b316-e2b8-45f2-bdb3-b7fde2cee6f0",
+  "source": "seed",
+  "is_fallback": true,
+  "count": 1,
+  "sample_ids": [
+    "seed-dn-004"
+  ],
+  "first_item": {
+    "provider_id": "seed-dn-004",
+    "name": "Chợ Hàn",
+    "category": "food",
+    "source": "seed",
+    "is_fallback": true,
+    "explanation": "Cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng)."
+  },
+  "logs": [
+    "WARNING app.services.nearby_service {\"event\": \"places_provider_fallback\", \"hotel_id\": \"10000000-0000-4000-8000-000000000002\", \"primary_source\": \"osm\", \"fallback_source\": \"seed\", \"error_type\": \"PlacesProviderTimeoutError\"}",
+    "INFO app.services.nearby_service {\"event\": \"nearby_places_resolved\", \"hotel_id\": \"10000000-0000-4000-8000-000000000002\", \"source\": \"seed\", \"is_fallback\": true, \"category\": \"food\", \"radius_m\": 1000, \"count\": 1}",
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 200, \"request_id\": \"1c35b316-e2b8-45f2-bdb3-b7fde2cee6f0\"}"
+  ]
+}
+{
+  "scenario": "fallback_quota_429_to_seed",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?category=food&radius_m=1000",
+  "status": 200,
+  "content_type": "application/json",
+  "request_id": "6dca6edd-43f1-48f4-acfa-4827fa180a4d",
+  "source": "seed",
+  "is_fallback": true,
+  "count": 1,
+  "sample_ids": [
+    "seed-dn-004"
+  ],
+  "first_item": {
+    "provider_id": "seed-dn-004",
+    "name": "Chợ Hàn",
+    "category": "food",
+    "source": "seed",
+    "is_fallback": true,
+    "explanation": "Cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng)."
+  },
+  "logs": [
+    "WARNING app.services.nearby_service {\"event\": \"places_provider_fallback\", \"hotel_id\": \"10000000-0000-4000-8000-000000000002\", \"primary_source\": \"osm\", \"fallback_source\": \"seed\", \"error_type\": \"PlacesProviderRateLimitError\"}",
+    "INFO app.services.nearby_service {\"event\": \"nearby_places_resolved\", \"hotel_id\": \"10000000-0000-4000-8000-000000000002\", \"source\": \"seed\", \"is_fallback\": true, \"category\": \"food\", \"radius_m\": 1000, \"count\": 1}",
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 200, \"request_id\": \"6dca6edd-43f1-48f4-acfa-4827fa180a4d\"}"
+  ]
+}

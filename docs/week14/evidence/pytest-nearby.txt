@@ -1,0 +1,120 @@
+....................................................                     [100%]
+=================================== PASSES ====================================
+_____________ test_live_provider_error_falls_back_to_seed[error0] _____________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderTimeoutError"}
+_____________ test_live_provider_error_falls_back_to_seed[error1] _____________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderRateLimitError"}
+_____________ test_live_provider_error_falls_back_to_seed[error2] _____________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderUnavailableError"}
+_____________ test_live_provider_error_falls_back_to_seed[error3] _____________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderResponseError"}
+______ test_live_provider_malformed_item_falls_back_to_seed[bad_places0] ______
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderResponseError"}
+______ test_live_provider_malformed_item_falls_back_to_seed[bad_places1] ______
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderResponseError"}
+______ test_live_provider_malformed_item_falls_back_to_seed[bad_places2] ______
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderResponseError"}
+______ test_live_provider_malformed_item_falls_back_to_seed[bad_places3] ______
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderResponseError"}
+______ test_live_provider_malformed_item_falls_back_to_seed[bad_places4] ______
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderResponseError"}
+_ test_fr_place_04_t_ai_12_drops_hallucinated_ids_and_blocks_field_tampering __
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:211 {"event": "places_explainer_dropped_unknown_ids", "dropped_count": 1}
+_ test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer0] _
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:174 {"event": "places_explainer_failed", "error_type": "AIProviderTimeoutError"}
+_ test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer1] _
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:174 {"event": "places_explainer_failed", "error_type": "RuntimeError"}
+_ test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer2] _
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:185 {"event": "places_explainer_invalid_format"}
+_ test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer3] _
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:211 {"event": "places_explainer_dropped_unknown_ids", "dropped_count": 1}
+WARNING  app.services.nearby_service:nearby_service.py:221 {"event": "places_explainer_no_valid_candidates"}
+________________ test_http_hotel_client_get_hotel_200_404_503 _________________
+------------------------------ Captured log call ------------------------------
+WARNING  app.clients.hotel_client:hotel_client.py:73 hotel_service_request_failed url=http://hotel-service:8000/api/v1/hotels/10000000-0000-4000-8000-000000000002 error=URLError('refused')
+__________ test_http_api_200_live_failure_falls_back_to_seed[error0] __________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderTimeoutError"}
+__________ test_http_api_200_live_failure_falls_back_to_seed[error1] __________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderRateLimitError"}
+__________ test_http_api_200_live_failure_falls_back_to_seed[error2] __________
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.nearby_service:nearby_service.py:277 {"event": "places_provider_fallback", "hotel_id": "10000000-0000-4000-8000-000000000002", "primary_source": "osm", "fallback_source": "seed", "error_type": "PlacesProviderUnavailableError"}
+______ test_http_api_200_unconfigured_google_provider_falls_back_to_seed ______
+------------------------------ Captured log call ------------------------------
+WARNING  ai-service-test:routes.py:71 {"event": "places_provider_init_fallback", "error_type": "PlacesProviderUnavailableError"}
+____________ test_http_api_429_when_rate_limited_without_fallback _____________
+------------------------------ Captured log call ------------------------------
+WARNING  ai-service-test:routes.py:91 {"event": "places_provider_rate_limited", "error_type": "PlacesProviderRateLimitError"}
+______________ test_http_api_503_when_hotel_or_seed_unavailable _______________
+------------------------------ Captured log call ------------------------------
+WARNING  ai-service-test:routes.py:98 {"event": "places_provider_unavailable", "error_type": "PlacesProviderUnavailableError"}
+=========================== short test summary info ===========================
+PASSED tests/test_ai_nearby.py::test_canonical_seed_single_source_and_valid_schema
+PASSED tests/test_ai_nearby.py::test_seed_places_provider_filters_by_category_and_radius
+PASSED tests/test_ai_nearby.py::test_seed_provider_explicit_missing_path_raises_unavailable
+PASSED tests/test_ai_nearby.py::test_live_provider_error_falls_back_to_seed[error0]
+PASSED tests/test_ai_nearby.py::test_live_provider_error_falls_back_to_seed[error1]
+PASSED tests/test_ai_nearby.py::test_live_provider_error_falls_back_to_seed[error2]
+PASSED tests/test_ai_nearby.py::test_live_provider_error_falls_back_to_seed[error3]
+PASSED tests/test_ai_nearby.py::test_live_provider_malformed_item_falls_back_to_seed[bad_places0]
+PASSED tests/test_ai_nearby.py::test_live_provider_malformed_item_falls_back_to_seed[bad_places1]
+PASSED tests/test_ai_nearby.py::test_live_provider_malformed_item_falls_back_to_seed[bad_places2]
+PASSED tests/test_ai_nearby.py::test_live_provider_malformed_item_falls_back_to_seed[bad_places3]
+PASSED tests/test_ai_nearby.py::test_live_provider_malformed_item_falls_back_to_seed[bad_places4]
+PASSED tests/test_ai_nearby.py::test_live_provider_empty_result_does_not_fallback
+PASSED tests/test_ai_nearby.py::test_live_provider_enforces_geo_category_radius_dedup_and_strips_extra_fields
+PASSED tests/test_ai_nearby.py::test_fr_place_04_explainer_ranks_and_explains_within_provider_whitelist
+PASSED tests/test_ai_nearby.py::test_fr_place_04_t_ai_12_drops_hallucinated_ids_and_blocks_field_tampering
+PASSED tests/test_ai_nearby.py::test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer0]
+PASSED tests/test_ai_nearby.py::test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer1]
+PASSED tests/test_ai_nearby.py::test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer2]
+PASSED tests/test_ai_nearby.py::test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates[explainer3]
+PASSED tests/test_ai_nearby.py::test_osm_provider_parses_nodes_filters_radius_and_maps_categories
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect0-PlacesProviderRateLimitError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect1-PlacesProviderTimeoutError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect2-PlacesProviderUnavailableError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect3-PlacesProviderTimeoutError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect4-PlacesProviderTimeoutError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect5-PlacesProviderUnavailableError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect6-PlacesProviderUnavailableError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_maps_http_and_network_errors[side_effect7-PlacesProviderUnavailableError]
+PASSED tests/test_ai_nearby.py::test_osm_provider_rejects_malformed_json
+PASSED tests/test_ai_nearby.py::test_osm_provider_rejects_invalid_endpoint
+PASSED tests/test_ai_nearby.py::test_http_hotel_client_get_hotel_200_404_503
+PASSED tests/test_ai_nearby.py::test_nearby_places_validation_and_not_found
+PASSED tests/test_ai_nearby.py::test_http_api_200_seed_and_live_and_empty_live
+PASSED tests/test_ai_nearby.py::test_http_api_200_live_failure_falls_back_to_seed[error0]
+PASSED tests/test_ai_nearby.py::test_http_api_200_live_failure_falls_back_to_seed[error1]
+PASSED tests/test_ai_nearby.py::test_http_api_200_live_failure_falls_back_to_seed[error2]
+PASSED tests/test_ai_nearby.py::test_http_api_200_unconfigured_google_provider_falls_back_to_seed
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?category=shopping]
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?category=]
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?radius_m=99]
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?radius_m=5001]
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?radius_m=abc]
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?unknown=1]
+PASSED tests/test_ai_nearby.py::test_http_api_400_invalid_query_parameters[?category=food&category=transport]
+PASSED tests/test_ai_nearby.py::test_http_api_400_hotel_missing_coordinates
+PASSED tests/test_ai_nearby.py::test_http_api_404_missing_or_invalid_hotel_id[not-a-uuid]
+PASSED tests/test_ai_nearby.py::test_http_api_404_missing_or_invalid_hotel_id[10000000-0000-4000-8000-000000000999]
+PASSED tests/test_ai_nearby.py::test_http_api_429_when_rate_limited_without_fallback
+PASSED tests/test_ai_nearby.py::test_http_api_503_when_hotel_or_seed_unavailable
+PASSED tests/test_ai_nearby.py::test_openapi_nearby_example_matches_nearby_response_schema
+PASSED tests/test_ai_nearby.py::test_nearby_contract_example_files_match_openapi_schemas
+52 passed in 6.34s
