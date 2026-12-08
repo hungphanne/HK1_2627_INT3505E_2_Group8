@@ -242,3 +242,35 @@ def test_other_review_submission_cannot_approve(setup):
     with pytest.raises(ValueError):
         events.apply_moderation(setup.db, message)
     assert count(setup, "ProcessedEvent") == 0
+
+
+def test_missing_review_and_unsupported_version_do_not_consume(setup):
+    review_id = submit(setup).json["id"]
+    missing = moderation(setup, review_id)
+    missing["payload"]["review_id"] = str(uuid4())
+    with pytest.raises(ValueError, match="not available"):
+        events.apply_moderation(setup.db, missing)
+
+    unsupported = moderation(setup, review_id)
+    unsupported["event_version"] = 2
+    with pytest.raises(Exception) as error:
+        events.apply_moderation(setup.db, unsupported)
+    assert error.type.__name__ == "ValidationError"
+    assert count(setup, "ProcessedEvent") == 0
+
+
+def test_missing_hotel_returns_problem_404_without_persisting(setup, monkeypatch):
+    def not_found(hotel_id):
+        raise InputError(404, "NOT_FOUND", "Hotel not found")
+
+    monkeypatch.setattr(routes, "require_hotel", not_found)
+    post_response = submit(setup)
+    assert post_response.status_code == 404
+    assert post_response.mimetype == "application/problem+json"
+    assert post_response.get_json()["code"] == "NOT_FOUND"
+
+    get_response = setup.client.get(f"/api/v1/hotels/{HOTEL}/reviews")
+    assert get_response.status_code == 404
+    assert get_response.mimetype == "application/problem+json"
+    assert get_response.get_json()["code"] == "NOT_FOUND"
+    assert count(setup, "Review") == count(setup, "Outbox") == 0

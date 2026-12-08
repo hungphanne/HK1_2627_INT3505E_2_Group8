@@ -27,11 +27,21 @@ Theo request contract hiện có, người dùng có JWT hợp lệ được g�
 
 ## Kiểm chứng và giới hạn
 
-Ngày 02/12/2026, môi trường local Python 3.14.10:
+Ngày 09/12/2026, môi trường local Python 3.14.10 (`.venv`) và Docker Engine `29.10.1` trên stack cô lập `hotelgenie-phase2-review` (PostgreSQL 16 + Redis 7 + Nginx Gateway + 5 Python 3.12 services):
 
-- Kiểm thử Review cục bộ dùng SQLite để kiểm tra HTTP, transaction rollback, filtering, pagination, event validation, dedupe và version. SQLite không chứng minh khóa cạnh tranh PostgreSQL.
-- Validator hợp đồng OpenAPI và event chạy thành công, không thay đổi contract.
-- Docker Engine local chưa chạy; kiểm thử Gateway/PostgreSQL chưa được thực thi. CI cấu hình Python 3.12 và stack thật; chưa có kết quả CI remote cho nhánh này.
+- `tests/test_review_service.py`: **30 passed** (SQLite: HTTP 201/400/401/404/422/500, transaction rollback khi outbox/hotel/dedupe lỗi, approved-only filtering, pagination, event schema & version validation, missing review/submission, dedupe và stale version).
+- `docs/contracts/validate_contracts.py`: **PASS** toàn bộ OpenAPI 3.0.3 (`openapi-public.yaml`, `openapi-internal.yaml`), 4 event schemas và 6 examples; không thay đổi contract.
+- `tests/smoke.py --project hotelgenie-phase2-review`: **PASS** (Gateway `POST /api/v1/reviews -> 401`, `GET /api/v1/hotels/{id}/reviews -> 200`, schema isolation, JWT guards, Redis, migration ledger) và chạy lại `migrate` xác nhận idempotent (`001_initial.sql`, `003_booking_creation_response.sql: already applied`).
+- `tests/test_core_api.py` + `tests/test_review_api.py`: **12 passed (9 core + 3 review), 0 failed, 0 skipped** trong 101.46s:
+  - `test_review_roundtrip_and_concurrent_replay`: `POST /api/v1/reviews -> 201 pending` + `review.outbox`; review `pending` ẩn khỏi `GET /api/v1/hotels/{id}/reviews`; 2 process song song `apply_moderation` trả đúng `["applied", "duplicate"]`; giữ nguyên row `review.outbox`; review xuất hiện công khai sau khi `approved`; event xung đột đến sau trả `"stale"` và không ghi đè PostgreSQL.
+  - `test_review_nonapproved_hidden_and_stale_ignored`: review `flagged` ẩn khỏi danh sách công khai và event `approved` xung đột đến sau bị bỏ qua (`"stale"`).
+  - `test_review_auth_missing_hotel_and_input`: `401 UNAUTHORIZED` (thiếu/sai JWT + `WWW-Authenticate: Bearer`), `404 NOT_FOUND`, `422 INVALID_RATING`/`INVALID_CONTENT`, `400 INVALID_REQUEST` đều khớp OpenAPI schema.
+- Bằng chứng PostgreSQL sau khi chạy suite (trước khi dọn stack thử nghiệm):
+  - `review.reviews`: 2 dòng (`approved`/`positive` và `flagged`/`negative`, `has_moderated_at = t`, không bị stale ghi đè).
+  - `review.outbox`: 2 dòng `review.submitted` v1 được giữ nguyên (`published = f`, chờ relay Chặng 2).
+  - `review.processed_events`: 4 dòng với `consumer_name = review-moderation-v1` (2 event `applied` + 2 event `stale`, không tạo bản sao khi duplicate).
+
+Giới hạn còn lại cho PR 2 (nhánh tiếp nối sau khi PR 1 và Redis foundation của WP1 merge vào `project`): chưa nối tiến trình Redis outbox relay (`review-relay`) và moderation consumer (`review-consumer`), và quyết định **eligibility** vẫn dùng mặc định prototype chờ Lead xác nhận.
 
 Chạy từ gốc repo sau khi cài dependencies (dùng interpreter/venv của bạn; Windows có thể dùng `.venv\Scripts\python.exe` thay `python`):
 
