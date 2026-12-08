@@ -11,6 +11,7 @@ Checkpoint trên `feat/week14-redis-integration`, HEAD và baseline `837095b`. �
 | 3 · Consumer | Hoàn tất. Booking Consumer 14/14, durable audit và xử lý lại sau lỗi ACK. [Báo cáo](wp1/03-booking-consumer.md) |
 | 4 · Reliability | Hoàn tất. Reliability 19/19, Redis Foundation 33/33, Relay 11/11, Consumer 14/14, Core API 9/9, contract validator và migration rerun PASS. [Báo cáo](wp1/04-reliability.md) |
 | 5A · Pre-PR | **READY FOR PR** vào `project`. Scope và danh sách stage nằm trong [review](wp1/05-pre-pr-review.md). Giao diện và AOF runbook nằm trong [handover](wp1/REDIS-HANDOVER.md). |
+| 6A.1 · Booking pagination | **READY cho Phase 6B** trên `feat/week14-api-testing`. Hai lượt Newman đều 52 request, 214 PASS, 0 FAIL, 0 SKIP. Core Pytest 16/16, contract validator và `git diff --check` PASS. [Bằng chứng trước/sau](wp1/06a-newman-core.md) |
 
 ## Nhánh thành viên sau fetch
 
