@@ -139,6 +139,27 @@ services:
       timeout: 3s
       retries: 10
 
+  ai-worker:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: services/ai-service/Dockerfile
+    command: ["python", "worker.py"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend, edge]
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_ai
+      DB_PASSWORD: ${AI_DB_PASSWORD:?Set AI_DB_PASSWORD}
+      AI_PROVIDER: ${AI_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      AI_REQUEST_TIMEOUT_SECONDS: ${AI_REQUEST_TIMEOUT_SECONDS:-10}
+
 networks:
   backend:
     internal: true
