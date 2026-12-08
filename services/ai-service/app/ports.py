@@ -51,6 +51,12 @@ class PlacesProvider(Protocol):
     ) -> list[dict]: ...
 
 
+class PlacesExplainer(Protocol):
+    def explain_places(
+        self, candidates: list[dict], preference: str | None = None
+    ) -> dict: ...
+
+
 class HotelCatalogClient(Protocol):
     def get_hotel(self, hotel_id: str) -> dict: ...
 

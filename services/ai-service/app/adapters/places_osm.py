@@ -1,33 +1,35 @@
+import http.client
 import json
+import math
 import os
 import socket
 import urllib.error
 import urllib.parse
 import urllib.request
 
+from ..geo import format_distance_explanation, haversine_meters
 from ..ports import (
     PlacesProviderRateLimitError,
     PlacesProviderResponseError,
     PlacesProviderTimeoutError,
     PlacesProviderUnavailableError,
 )
-from .places_seed import format_distance_explanation, haversine_meters
 
 _OVERPASS_FILTERS = {
     "food": [
-        'node["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]',
-        'node["shop"="bakery"]',
+        'node["name"]["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]',
+        'node["name"]["shop"="bakery"]',
     ],
     "transport": [
-        'node["public_transport"="station"]',
-        'node["railway"~"^(station|halt|tram_stop)$"]',
-        'node["amenity"~"^(bus_station|ferry_terminal)$"]',
-        'node["aeroway"="aerodrome"]',
+        'node["name"]["public_transport"="station"]',
+        'node["name"]["railway"~"^(station|halt|tram_stop)$"]',
+        'node["name"]["amenity"~"^(bus_station|ferry_terminal)$"]',
+        'node["name"]["aeroway"="aerodrome"]',
     ],
     "entertainment": [
-        'node["tourism"~"^(attraction|museum|gallery|theme_park|viewpoint)$"]',
-        'node["leisure"~"^(park|water_park|amusement_arcade)$"]',
-        'node["amenity"~"^(theatre|cinema|arts_centre)$"]',
+        'node["name"]["tourism"~"^(attraction|museum|gallery|theme_park|viewpoint)$"]',
+        'node["name"]["leisure"~"^(park|water_park|amusement_arcade)$"]',
+        'node["name"]["amenity"~"^(theatre|cinema|arts_centre)$"]',
     ],
 }
 
@@ -75,9 +77,12 @@ class OsmPlacesProvider:
         timeout_seconds: float = 5.0,
         limit: int = 20,
     ):
-        self.endpoint = (
-            endpoint or os.getenv("OSM_OVERPASS_URL", "https://overpass-api.de/api/interpreter")
-        ).strip()
+        raw_endpoint = (
+            endpoint if endpoint is not None else os.getenv("OSM_OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+        )
+        self.endpoint = str(raw_endpoint).strip()
+        if not (self.endpoint.startswith("https://") or self.endpoint.startswith("http://")):
+            raise PlacesProviderUnavailableError("OSM Overpass endpoint URL is invalid")
         self.timeout_seconds = timeout_seconds
         self.limit = limit
 
@@ -121,45 +126,67 @@ class OsmPlacesProvider:
             if isinstance(exc.reason, (TimeoutError, socket.timeout)):
                 raise PlacesProviderTimeoutError("OSM Overpass API request timed out") from None
             raise PlacesProviderUnavailableError("Unable to reach OSM Overpass API") from None
+        except (http.client.HTTPException, OSError):
+            raise PlacesProviderUnavailableError("OSM Overpass API connection failed") from None
 
         try:
             payload = json.loads(raw.decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise TypeError("payload must be a JSON object")
             elements = payload["elements"]
             if not isinstance(elements, list):
                 raise TypeError("elements must be a list")
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, UnicodeDecodeError):
             raise PlacesProviderResponseError("OSM Overpass API returned invalid JSON") from None
 
         matches: list[tuple[float, str, dict]] = []
+        seen_ids: set[str] = set()
         for elem in elements:
             if not isinstance(elem, dict):
                 continue
             tags = elem.get("tags") or {}
+            if not isinstance(tags, dict):
+                continue
             name = tags.get("name")
             p_lat = elem.get("lat")
             p_lon = elem.get("lon")
             elem_id = elem.get("id")
             if (
-                not name
+                not isinstance(name, str)
+                or not name.strip()
                 or elem_id is None
+                or isinstance(p_lat, bool)
+                or isinstance(p_lon, bool)
                 or not isinstance(p_lat, (int, float))
                 or not isinstance(p_lon, (int, float))
+            ):
+                continue
+            lat_f = float(p_lat)
+            lon_f = float(p_lon)
+            if (
+                not math.isfinite(lat_f)
+                or not math.isfinite(lon_f)
+                or not (-90.0 <= lat_f <= 90.0)
+                or not (-180.0 <= lon_f <= 180.0)
             ):
                 continue
             resolved_cat = category or _classify_osm_tags(tags)
             if resolved_cat is None:
                 continue
-            distance = haversine_meters(lat, lon, float(p_lat), float(p_lon))
+            distance = haversine_meters(lat, lon, lat_f, lon_f)
             if distance > radius_m:
                 continue
-            address = _format_osm_address(tags)
             provider_id = f"osm-{elem.get('type', 'node')}-{elem_id}"
+            if provider_id in seen_ids:
+                continue
+            seen_ids.add(provider_id)
+            address = _format_osm_address(tags)
             item = {
                 "provider_id": provider_id,
-                "name": str(name),
+                "name": name.strip(),
                 "category": resolved_cat,
-                "latitude": float(p_lat),
-                "longitude": float(p_lon),
+                "latitude": lat_f,
+                "longitude": lon_f,
                 "source": self.source,
                 "is_fallback": self.is_fallback,
                 "explanation": format_distance_explanation(distance, address),

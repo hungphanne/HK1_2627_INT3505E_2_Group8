@@ -1,3 +1,4 @@
+import json
 import os
 
 from flask import current_app, jsonify
@@ -27,18 +28,22 @@ def _get_seed_places_provider():
     return SeedPlacesProvider(seed_path=seed_path or None)
 
 
-def _get_places_provider():
+def _get_places_provider(fallback):
     injected = current_app.extensions.get("places_provider")
     if injected is not None:
         return injected
 
     provider = str(current_app.config.get("PLACES_PROVIDER") or os.getenv("PLACES_PROVIDER", "seed")).strip().lower()
-    timeout = float(
-        current_app.config.get("PLACES_TIMEOUT_SECONDS")
-        or os.getenv("PLACES_TIMEOUT_SECONDS", "5")
-    )
+    raw_timeout = current_app.config.get("PLACES_TIMEOUT_SECONDS") or os.getenv("PLACES_TIMEOUT_SECONDS", "5")
+    try:
+        timeout = float(raw_timeout)
+    except (TypeError, ValueError):
+        raise PlacesProviderUnavailableError("PLACES_TIMEOUT_SECONDS must be a positive number") from None
+    if timeout <= 0:
+        raise PlacesProviderUnavailableError("PLACES_TIMEOUT_SECONDS must be positive")
+
     if provider == "seed":
-        return _get_seed_places_provider()
+        return fallback if fallback is not None else _get_seed_places_provider()
     if provider == "osm":
         return OsmPlacesProvider(timeout_seconds=timeout)
     if provider == "google":
@@ -52,12 +57,25 @@ def get_nearby_places(hotel_id):
     category = args.get("category")
     radius_m = query_int(args, "radius_m", minimum=100, maximum=5000, default=1000)
 
-    fallback = current_app.extensions.get("places_fallback_provider") or _get_seed_places_provider()
+    if "places_fallback_provider" in current_app.extensions:
+        fallback = current_app.extensions["places_fallback_provider"]
+    else:
+        fallback = _get_seed_places_provider()
+    explainer = current_app.extensions.get("places_explainer")
     try:
         try:
-            primary = _get_places_provider()
+            primary = _get_places_provider(fallback)
         except PlacesProviderError as exc:
-            current_app.logger.warning("places_provider_init_fallback error=%s", exc)
+            if fallback is None:
+                raise
+            current_app.logger.warning(
+                json.dumps(
+                    {
+                        "event": "places_provider_init_fallback",
+                        "error_type": type(exc).__name__,
+                    }
+                )
+            )
             primary = fallback
 
         result = get_nearby_places_for_hotel(
@@ -67,14 +85,19 @@ def get_nearby_places(hotel_id):
             fallback_provider=fallback,
             category=category,
             radius_m=radius_m,
+            explainer=explainer,
         )
     except PlacesProviderRateLimitError as exc:
-        current_app.logger.warning("places_provider_rate_limited: %s", exc)
+        current_app.logger.warning(
+            json.dumps({"event": "places_provider_rate_limited", "error_type": type(exc).__name__})
+        )
         response = problem(429, "AI_RATE_LIMITED", "Too many places requests; please retry later")
         response.headers["Retry-After"] = "5"
         return response
     except PlacesProviderError as exc:
-        current_app.logger.warning("places_provider_unavailable: %s", exc)
+        current_app.logger.warning(
+            json.dumps({"event": "places_provider_unavailable", "error_type": type(exc).__name__})
+        )
         return problem(503, "DEPENDENCY_UNAVAILABLE", "Places provider is unavailable")
 
     return jsonify(result)

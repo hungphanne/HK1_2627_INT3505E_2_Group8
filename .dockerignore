@@ -9,6 +9,7 @@
 !docs/data-design/001_initial.sql
 !docs/data-design/002_demo_seed.sql
 !docs/data-design/003_booking_creation_response.sql
+!docs/data-design/places_seed.json
 !docs/contracts/
 !docs/contracts/events/
 !docs/contracts/events/booking.*.schema.json

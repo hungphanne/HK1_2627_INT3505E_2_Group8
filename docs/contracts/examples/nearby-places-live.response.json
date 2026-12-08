@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "provider_id": "osm-node-1001",
+      "name": "Quán Phở Sông Hàn",
+      "category": "food",
+      "latitude": 16.062,
+      "longitude": 108.2245,
+      "address": "12, Bạch Đằng, Đà Nẵng",
+      "source": "osm",
+      "is_fallback": false,
+      "explanation": "Cách khách sạn khoảng 90 m (12, Bạch Đằng, Đà Nẵng)."
+    }
+  ],
+  "source": "osm",
+  "is_fallback": false
+}
