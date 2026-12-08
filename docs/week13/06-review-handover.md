@@ -5,7 +5,7 @@ Nhánh: `feat/phuong-review`. Phạm vi tiếp nối [bàn giao Phase 2](03-team
 ## Đã triển khai
 
 - `POST /api/v1/reviews`: dùng guard JWT hiện có, lấy user từ token, kiểm tra hotel qua public API của Hotel. Rating nguyên 1–5, content 1–3000 ký tự, không chấp nhận trường owner hoặc trạng thái do client tự đặt. Tạo review `pending` và outbox `review.submitted` trong cùng transaction.
-- `GET /api/v1/hotels/{hotel_id}/reviews`: kiểm tra hotel, chỉ lấy `approved`, phân trang tối đa 100 dòng, thứ tự `created_at DESC, id DESC`.
+- `GET /api/v1/hotels/{hotel_id}/reviews`: kiểm tra hotel, chỉ lấy `approved`, phân trang tối đa 100 dòng, thứ tự `created_at DESC, id DESC`, bỏ qua truy vấn `OFFSET` khi `(page - 1) * per_page >= total` để tránh PostgreSQL `OFFSET` overflow với số trang rất lớn.
 - Bộ xử lý moderation: validate event schema, khóa dòng review, đối chiếu `submission_event_id` với outbox và `submission_version`. Cập nhật trạng thái và lưu event ID đã xử lý cùng transaction. Event trùng trả `duplicate`; version cũ hoặc review đã có kết quả trả `stale` để tránh ghi đè. Event thiếu review/submission hoặc liên kết sai ném lỗi, không đánh dấu đã xử lý.
 - Dockerfile đóng gói hai event schema Review; thêm dependency jsonschema riêng cho Review.
 - Cập nhật hai kỳ vọng smoke/probe vốn trả 501; thêm kiểm thử cục bộ, kiểm thử Gateway/PostgreSQL và các bước CI tương ứng.
@@ -33,7 +33,7 @@ Ngày 09/12/2026, môi trường local Python 3.14.10 (`.venv`) và Docker Engin
 - `docs/contracts/validate_contracts.py`: **PASS** toàn bộ OpenAPI 3.0.3 (`openapi-public.yaml`, `openapi-internal.yaml`), 4 event schemas và 6 examples; không thay đổi contract.
 - `tests/smoke.py --project hotelgenie-phase2-review`: **PASS** (Gateway `POST /api/v1/reviews -> 401`, `GET /api/v1/hotels/{id}/reviews -> 200`, schema isolation, JWT guards, Redis, migration ledger) và chạy lại `migrate` xác nhận idempotent (`001_initial.sql`, `003_booking_creation_response.sql: already applied`).
 - `tests/test_core_api.py` + `tests/test_review_api.py`: **12 passed (9 core + 3 review), 0 failed, 0 skipped** trong 101.46s:
-  - `test_review_roundtrip_and_concurrent_replay`: `POST /api/v1/reviews -> 201 pending` + `review.outbox`; review `pending` ẩn khỏi `GET /api/v1/hotels/{id}/reviews`; 2 process song song `apply_moderation` trả đúng `["applied", "duplicate"]`; giữ nguyên row `review.outbox`; review xuất hiện công khai sau khi `approved`; event xung đột đến sau trả `"stale"` và không ghi đè PostgreSQL.
+  - `test_review_roundtrip_and_concurrent_replay`: `POST /api/v1/reviews -> 201 pending` + `review.outbox`; review `pending` ẩn khỏi `GET /api/v1/hotels/{id}/reviews`; 2 process song song `apply_moderation` trả đúng `["applied", "duplicate"]`; giữ nguyên row `review.outbox`; review xuất hiện công khai sau khi `approved`; `page=10^25` trả `200` với `data=[]` (không overflow PostgreSQL `OFFSET`); event xung đột đến sau trả `"stale"` và không ghi đè PostgreSQL.
   - `test_review_nonapproved_hidden_and_stale_ignored`: review `flagged` ẩn khỏi danh sách công khai và event `approved` xung đột đến sau bị bỏ qua (`"stale"`).
   - `test_review_auth_missing_hotel_and_input`: `401 UNAUTHORIZED` (thiếu/sai JWT + `WWW-Authenticate: Bearer`), `404 NOT_FOUND`, `422 INVALID_RATING`/`INVALID_CONTENT`, `400 INVALID_REQUEST` đều khớp OpenAPI schema.
 - Bằng chứng PostgreSQL sau khi chạy suite (trước khi dọn stack thử nghiệm):

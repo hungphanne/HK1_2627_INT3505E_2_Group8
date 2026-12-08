@@ -69,6 +69,13 @@ def test_review_roundtrip_and_concurrent_replay(account, catalog):
     approved_row = next(row for row in public["data"] if row["id"] == review["id"])
     assert approved_row["sentiment"] == "positive"
 
+    # Huge page numbers beyond INT64 must return an empty 200 page instead of PostgreSQL OFFSET overflow 500.
+    huge_page = 10**25
+    _, overflow_safe, _ = http("GET", f"{path}?page={huge_page}&per_page=20")
+    assert overflow_safe["data"] == []
+    assert overflow_safe["pagination"]["page"] == huge_page
+    assert overflow_safe["pagination"]["total"] >= 1
+
     # A second distinct moderation event must be treated as stale and must not overwrite approved state.
     stale_message = moderated_event(review_id, event, moderation_status="rejected",
                                     sentiment="negative", reason="Conflicting late moderation")

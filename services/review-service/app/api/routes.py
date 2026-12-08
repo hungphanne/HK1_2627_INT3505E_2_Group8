@@ -52,9 +52,12 @@ def list_reviews(hotel_id):
     criteria = (review.hotel_id == hotel_id, review.moderation_status == "approved")
     with db.session() as session:
         total = session.scalar(select(func.count()).select_from(review).where(*criteria))
-        rows = session.scalars(select(review).where(*criteria)
-                               .order_by(review.created_at.desc(), review.id.desc())
-                               .offset((page - 1) * per_page).limit(per_page)).all()
+        offset = (page - 1) * per_page
+        rows = []
+        if offset < total:
+            rows = session.scalars(select(review).where(*criteria)
+                                   .order_by(review.created_at.desc(), review.id.desc())
+                                   .offset(offset).limit(min(per_page, total - offset))).all()
         return page_response(rows, page, per_page, review_json, total=total)
 
 OPERATIONS = (

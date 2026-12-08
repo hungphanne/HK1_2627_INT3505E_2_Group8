@@ -172,6 +172,10 @@ def test_pagination_filters_and_limits(setup):
     assert first["pagination"] == {"page": 1, "per_page": 2, "total": 3, "total_pages": 2}
     assert len(second["data"]) == 1
     assert {r["id"] for r in first["data"]}.isdisjoint(r["id"] for r in second["data"])
+    huge_page = 10**25
+    beyond = setup.client.get(f"/api/v1/hotels/{HOTEL}/reviews?page={huge_page}&per_page=20")
+    assert beyond.status_code == 200
+    assert beyond.json == {"data": [], "pagination": {"page": huge_page, "per_page": 20, "total": 3, "total_pages": 1}}
     for query in ("per_page=101", "page=0", "page=1&page=2", "moderation_status=pending"):
         assert setup.client.get(f"/api/v1/hotels/{HOTEL}/reviews?{query}").status_code == 400
 
