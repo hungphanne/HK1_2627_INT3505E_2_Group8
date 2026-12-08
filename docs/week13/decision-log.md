@@ -40,3 +40,7 @@ Lead xác nhận topology W14 tại WP1 Phase 3.
 - Delivery **at-least-once**. Giữ nguyên UUID `event_id` khi publish lại và dùng UUID để dedupe trong phạm vi group. Redis entry ID do Redis cấp và dùng để ACK.
 - ACK sau khi durable processing đã commit, kể cả khi xử lý lại một UUID đã commit trước đó.
 - Chốt quy ước tên DLQ `hotelgenie:events:dlq:<group>`. Retry, reclaim, retention và vòng đời DLQ triển khai trong phase sau.
+
+## W14 · WP1 Phase 6A.1 · D-10 về cận trên phân trang Booking
+
+Ngày 2026-12-08, lead chốt `GET /api/v1/bookings` nhận `per_page` từ 1 đến 100 theo OpenAPI hiện hành. Mặc định vẫn là trang 1, 20 mục. Trước khi sửa, handler bỏ qua `maximum` nên `per_page=101` trả 200 và phản hồi giá trị 101. Handler truyền `maximum=100` qua helper hiện có. Request đó nay trả 400 `application/problem+json`. Hai lượt Newman đều 214/214 assertions PASS, Core Pytest 16/16 và contract validator PASS. Blocker phân trang đã đóng. [Thay đổi và bằng chứng](../week14/wp1/06a-newman-core.md)

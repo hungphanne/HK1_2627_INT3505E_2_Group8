@@ -347,6 +347,30 @@ def test_gateway_end_to_end(catalog):
     http("PATCH", f"{BOOKINGS}/{replacement['id']}", body=PATCH, token=second)
 
 
+@pytest.mark.parametrize(("query", "expected"), [
+    pytest.param("", 20, id="default"),
+    pytest.param("?per_page=1", 1, id="minimum"),
+    pytest.param("?per_page=100", 100, id="maximum"),
+    pytest.param("?per_page=101", None, id="above-maximum"),
+    pytest.param("?per_page=0", None, id="zero"),
+    pytest.param("?per_page=-1", None, id="negative"),
+    pytest.param("?per_page=1.5", None, id="non-integer"),
+])
+def test_booking_list_per_page(account, query, expected):
+    _, token = account
+    if expected is None:
+        _, problem, headers = http("GET", BOOKINGS + query, 400, token=token,
+                                   code="INVALID_REQUEST")
+        assert headers.get_content_type() == "application/problem+json"
+        assert problem["status"] == 400
+    else:
+        _, result, _ = http("GET", BOOKINGS + query, token=token)
+        assert result["pagination"] == {
+            "page": 1, "per_page": expected, "total": 0, "total_pages": 0,
+        }
+        assert result["data"] == []
+
+
 def test_invalid_booking_and_cancellation_cutoff(catalog, account):
     _, room = catalog
     _, token = account
