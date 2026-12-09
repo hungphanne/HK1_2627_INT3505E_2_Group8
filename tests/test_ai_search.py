@@ -1,3 +1,4 @@
+import io
 import json
 from pathlib import Path
 import sys
@@ -235,3 +236,32 @@ def test_http_hotel_client_rejects_malformed_200_payload(monkeypatch):
     monkeypatch.setattr(client, "_get_json", lambda path, params: {"data": [{"id": "bad"}]})
     with pytest.raises(DependencyUnavailableError):
         client.list_hotel_rooms("10000000-0000-4000-8000-000000000002", {})
+
+
+
+@pytest.mark.parametrize("invalid", ["null_hotel", "room_other_hotel"])
+def test_search_route_returns_503_for_malformed_catalog(monkeypatch, invalid):
+    from flask import Flask
+
+    from app.api.routes import search_hotels_natural_language
+    from shared.http import configure_http
+
+    app = Flask(__name__)
+    configure_http(app, "ai-service")
+    app.add_url_rule("/search", view_func=search_hotels_natural_language, methods=["POST"])
+    app.config["AI_PROVIDER"] = "fake"
+    stored = StubHotelClient()
+    hotel = stored.hotels[0]
+    room = dict(stored.rooms_by_hotel[hotel["id"]][0], hotel_id="10000000-0000-4000-8000-000000000001")
+    documents = iter([{"data": [None if invalid == "null_hotel" else hotel]}, {"data": [room]}])
+    def hotel_response(*args, **kwargs):
+        response = io.BytesIO(json.dumps(next(documents)).encode())
+        response.status = 200
+        return response
+
+    monkeypatch.setattr("urllib.request.urlopen", hotel_response)
+    response = app.test_client().post("/search", json={"prompt":
+        "Tìm phòng ở Đà Nẵng cho 2 người ngày mai"})
+    assert response.status_code == 503
+    assert response.mimetype == "application/problem+json"
+    assert response.json["code"] == "DEPENDENCY_UNAVAILABLE"

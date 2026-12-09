@@ -1042,7 +1042,7 @@ paths:
                   address: 119 Trần Phú, Hải Châu, Đà Nẵng
                   source: seed
                   is_fallback: true
-                  explanation: Cách khách sạn khoảng 0,7 km, có nhiều món ăn địa phương và đặc sản để mua về.
+                  explanation: Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng).
                 - provider_id: seed-dn-005
                   name: Chợ Cồn
                   category: food
@@ -1051,7 +1051,7 @@ paths:
                   address: 290 Hùng Vương, Hải Châu, Đà Nẵng
                   source: seed
                   is_fallback: true
-                  explanation: Khu ăn vặt nổi tiếng của người địa phương, cách khách sạn khoảng 1,3 km.
+                  explanation: Địa điểm ăn uống cách khách sạn khoảng 1,3 km (290 Hùng Vương, Hải Châu, Đà Nẵng).
                 source: seed
                 is_fallback: true
         '400':

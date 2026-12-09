@@ -176,7 +176,10 @@ def search_rooms_natural_language(
         if not isinstance(raw_rooms, list):
             raise DependencyUnavailableError("Room list must be a JSON array")
         for raw_room in raw_rooms:
-            rooms.append(validate_room_item(raw_room))
+            room = validate_room_item(raw_room)
+            if UUID(room["hotel_id"]) != UUID(hotel["id"]):
+                raise DependencyUnavailableError("Room belongs to a different hotel")
+            rooms.append(room)
 
     return {
         "filters": filters,

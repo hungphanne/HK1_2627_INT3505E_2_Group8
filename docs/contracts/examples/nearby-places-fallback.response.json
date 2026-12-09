@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "provider_id": "seed-dn-004",
+      "name": "Chợ Hàn",
+      "category": "food",
+      "latitude": 16.0679,
+      "longitude": 108.2242,
+      "address": "119 Trần Phú, Hải Châu, Đà Nẵng",
+      "source": "seed",
+      "is_fallback": true,
+      "explanation": "Cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng)."
+    },
+    {
+      "provider_id": "seed-dn-005",
+      "name": "Chợ Cồn",
+      "category": "food",
+      "latitude": 16.0681,
+      "longitude": 108.2139,
+      "address": "290 Hùng Vương, Hải Châu, Đà Nẵng",
+      "source": "seed",
+      "is_fallback": true,
+      "explanation": "Cách khách sạn khoảng 1,3 km (290 Hùng Vương, Hải Châu, Đà Nẵng)."
+    }
+  ],
+  "source": "seed",
+  "is_fallback": true
+}

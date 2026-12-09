@@ -1,0 +1,114 @@
+{
+  "scenario": "seed_200_danang_food_1500m",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?category=food&radius_m=1500",
+  "status": 200,
+  "content_type": "application/json",
+  "request_id": "70160872-eb7b-474e-bdb2-c5775fb59811",
+  "source": "seed",
+  "is_fallback": true,
+  "count": 2,
+  "sample_ids": [
+    "seed-dn-004",
+    "seed-dn-005"
+  ],
+  "first_item": {
+    "provider_id": "seed-dn-004",
+    "name": "Chợ Hàn",
+    "category": "food",
+    "source": "seed",
+    "is_fallback": true,
+    "explanation": "Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng)."
+  },
+  "logs": [
+    "INFO app.services.nearby_service {\"event\": \"nearby_places_resolved\", \"hotel_id\": \"10000000-0000-4000-8000-000000000002\", \"source\": \"seed\", \"is_fallback\": true, \"category\": \"food\", \"radius_m\": 1500, \"count\": 2, \"explainer\": \"FakePlacesExplainer\"}",
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 200, \"request_id\": \"70160872-eb7b-474e-bdb2-c5775fb59811\"}"
+  ]
+}
+{
+  "scenario": "seed_200_hanoi_all_1000m",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000001/nearby-places?radius_m=1000",
+  "status": 200,
+  "content_type": "application/json",
+  "request_id": "9cd9c8a2-d2c0-4b19-9e03-fb48cf5aa166",
+  "source": "seed",
+  "is_fallback": true,
+  "count": 3,
+  "sample_ids": [
+    "seed-hn-001",
+    "seed-hn-004",
+    "seed-hn-002"
+  ],
+  "first_item": {
+    "provider_id": "seed-hn-001",
+    "name": "Hồ Hoàn Kiếm",
+    "category": "entertainment",
+    "source": "seed",
+    "is_fallback": true,
+    "explanation": "Địa điểm giải trí cách khách sạn khoảng 20 m (Hoàn Kiếm, Hà Nội)."
+  },
+  "logs": [
+    "INFO app.services.nearby_service {\"event\": \"nearby_places_resolved\", \"hotel_id\": \"10000000-0000-4000-8000-000000000001\", \"source\": \"seed\", \"is_fallback\": true, \"category\": null, \"radius_m\": 1000, \"count\": 3, \"explainer\": \"FakePlacesExplainer\"}",
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 200, \"request_id\": \"9cd9c8a2-d2c0-4b19-9e03-fb48cf5aa166\"}"
+  ]
+}
+{
+  "scenario": "seed_200_danang_transport_2000m",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?category=transport&radius_m=2000",
+  "status": 200,
+  "content_type": "application/json",
+  "request_id": "29b3364c-af17-4ed9-9304-f08cf8ad4150",
+  "source": "seed",
+  "is_fallback": true,
+  "count": 1,
+  "sample_ids": [
+    "seed-dn-006"
+  ],
+  "first_item": {
+    "provider_id": "seed-dn-006",
+    "name": "Ga Đà Nẵng",
+    "category": "transport",
+    "source": "seed",
+    "is_fallback": true,
+    "explanation": "Địa điểm giao thông cách khách sạn khoảng 1,9 km (791 Hải Phòng, Thanh Khê, Đà Nẵng)."
+  },
+  "logs": [
+    "INFO app.services.nearby_service {\"event\": \"nearby_places_resolved\", \"hotel_id\": \"10000000-0000-4000-8000-000000000002\", \"source\": \"seed\", \"is_fallback\": true, \"category\": \"transport\", \"radius_m\": 2000, \"count\": 1, \"explainer\": \"FakePlacesExplainer\"}",
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 200, \"request_id\": \"29b3364c-af17-4ed9-9304-f08cf8ad4150\"}"
+  ]
+}
+{
+  "scenario": "api_400_invalid_category",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?category=shopping",
+  "status": 400,
+  "content_type": "application/problem+json",
+  "request_id": "969a0871-1901-47b6-879a-173b5265683d",
+  "error_code": "INVALID_REQUEST",
+  "detail": "category must be one of: food, transport, entertainment",
+  "logs": [
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 400, \"request_id\": \"969a0871-1901-47b6-879a-173b5265683d\"}"
+  ]
+}
+{
+  "scenario": "api_400_radius_out_of_range",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?radius_m=50",
+  "status": 400,
+  "content_type": "application/problem+json",
+  "request_id": "933ae38b-0ee4-432d-bcdf-831f8a72fa7d",
+  "error_code": "INVALID_REQUEST",
+  "detail": "radius_m is outside its allowed range",
+  "logs": [
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 400, \"request_id\": \"933ae38b-0ee4-432d-bcdf-831f8a72fa7d\"}"
+  ]
+}
+{
+  "scenario": "api_404_missing_hotel",
+  "request": "GET /api/v1/hotels/10000000-0000-4000-8000-000000000999/nearby-places",
+  "status": 404,
+  "content_type": "application/problem+json",
+  "request_id": "a21dbd55-f3d3-4b76-83e5-8170ee47e4de",
+  "error_code": "NOT_FOUND",
+  "detail": "Hotel not found",
+  "logs": [
+    "INFO ai-service {\"event\": \"request_completed\", \"service\": \"ai-service\", \"operation\": \"getNearbyPlaces\", \"status\": 404, \"request_id\": \"a21dbd55-f3d3-4b76-83e5-8170ee47e4de\"}"
+  ]
+}

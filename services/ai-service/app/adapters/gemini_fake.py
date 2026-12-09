@@ -143,7 +143,10 @@ class FakeGeminiAdapter:
                 city = canonical
                 break
 
-        check_in, check_out = _extract_dates(prompt, ref)
+        try:
+            check_in, check_out = _extract_dates(prompt, ref)
+        except (ValueError, OverflowError):
+            check_in, check_out = None, None
         guests = _extract_guests(prompt)
         min_price_vnd, max_price_vnd = _extract_prices(prompt)
 
