@@ -11,6 +11,7 @@
 !docs/data-design/003_booking_creation_response.sql
 !docs/data-design/004_booking_event_audit.sql
 !docs/data-design/005_booking_stream_retry.sql
+!docs/data-design/006_moderation_stream_retry.sql
 !docs/contracts/
 !docs/contracts/events/
 !docs/contracts/events/*.schema.json

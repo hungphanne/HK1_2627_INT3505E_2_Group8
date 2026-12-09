@@ -189,6 +189,53 @@ services:
       timeout: 3s
       retries: 10
 
+  review-relay: &review-worker
+    profiles: [moderation]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: services/review-service/Dockerfile
+    command: ["python", "worker.py", "relay"]
+    depends_on: &moderation-dependencies
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_review
+      DB_PASSWORD: ${REVIEW_DB_PASSWORD:?Set REVIEW_DB_PASSWORD}
+
+  review-consumer:
+    <<: *review-worker
+    command: ["python", "worker.py", "consume"]
+
+  ai-relay: &ai-worker
+    profiles: [moderation]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: services/ai-service/Dockerfile
+    command: ["python", "worker.py", "relay"]
+    depends_on: *moderation-dependencies
+    networks: [backend]
+    environment: &ai-worker-env
+      <<: *runtime-env
+      DB_USER: hg_ai
+      DB_PASSWORD: ${AI_DB_PASSWORD:?Set AI_DB_PASSWORD}
+
+  ai-worker:
+    <<: *ai-worker
+    command: ["python", "worker.py", "consume"]
+    networks: [backend, edge]
+    environment:
+      <<: *ai-worker-env
+      AI_PROVIDER: ${AI_PROVIDER:-fake}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      AI_REQUEST_TIMEOUT_SECONDS: ${AI_REQUEST_TIMEOUT_SECONDS:-6}
+
 networks:
   backend:
     internal: true

@@ -26,7 +26,11 @@ jobs:
           cache-dependency-path: |
             docs/contracts/requirements.txt
             tests/phase2-requirements.txt
-      - run: python -m pip install -r tests/phase2-requirements.txt
+            tests/review-requirements.txt
+            services/requirements.txt
+            services/review-service/requirements.txt
+      - run: python -m pip install -r tests/review-requirements.txt
+      - run: python -B -m pytest -q tests/test_review_service.py
       - run: python -B docs/contracts/validate_contracts.py
       - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-core.env" >> "$GITHUB_ENV"
       - run: python scripts/init_local_env.py --output "$HOTELGENIE_TEST_ENV"
@@ -35,7 +39,7 @@ jobs:
       - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
       - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" run --rm migrate
       - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
-      - run: python -B -m pytest -q -s -rA --junitxml="$RUNNER_TEMP/hotelgenie-core.xml" tests/test_core_api.py
+      - run: python -B -m pytest -q -s -rA --junitxml="$RUNNER_TEMP/hotelgenie-core.xml" tests/test_core_api.py tests/test_review_api.py
       - name: Save Core JUnit evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -146,4 +150,43 @@ jobs:
             compose=(docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT")
             "${compose[@]}" --profile relay --profile consumer ps -a || true
             "${compose[@]}" --profile relay --profile consumer down
+          fi
+
+  review-moderation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-mod-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:18084
+      AI_PROVIDER: fake
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tests/review-requirements.txt
+      - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-moderation.env" >> "$GITHUB_ENV"
+      - run: python scripts/init_local_env.py --output "$HOTELGENIE_TEST_ENV" --gateway-port 18084
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" --profile moderation up --build -d --wait --wait-timeout 150
+      - run: python -B -m pytest -q -rA --junitxml="$RUNNER_TEMP/hotelgenie-moderation.xml" tests/test_ai_moderation.py tests/test_review_moderation_integration.py
+      - name: Require every moderation test to run
+        run: |
+          python - "$RUNNER_TEMP/hotelgenie-moderation.xml" <<'PY'
+          import sys
+          from xml.etree import ElementTree
+
+          if ElementTree.parse(sys.argv[1]).findall(".//testcase[skipped]"):
+              raise SystemExit("Moderation CI requires all tests to run")
+          PY
+      - name: Save moderation JUnit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotelgenie-moderation-junit
+          path: ${{ runner.temp }}/hotelgenie-moderation.xml
+          if-no-files-found: ignore
+      - if: always()
+        run: |
+          if test -s "$HOTELGENIE_TEST_ENV"; then
+            docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" --profile moderation down --volumes
           fi
