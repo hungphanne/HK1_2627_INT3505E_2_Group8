@@ -31,8 +31,12 @@ function resolveSchema(schema) {
   return Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, resolveSchema(value)]));
 }
 
+function normalizeLineEndings(text) {
+  return text.replace(/\r\n/g, "\n");
+}
+
 function event(listen, source) {
-  return { listen, script: { type: "text/javascript", exec: source.split("\n") } };
+  return { listen, script: { type: "text/javascript", exec: normalizeLineEndings(source).split("\n") } };
 }
 
 function add(folder, name, id, status, options = {}) {
@@ -441,7 +445,7 @@ const collection = {
 const destination = path.join(__dirname, "hotelgenie-core.postman_collection.json");
 const output = `${JSON.stringify(collection, null, 2)}\n`;
 if (process.argv.includes("--check")) {
-  if (fs.readFileSync(destination, "utf8").replace(/\r\n/g, "\n") !== output) {
+  if (normalizeLineEndings(fs.readFileSync(destination, "utf8")) !== output) {
     throw new Error("Collection is stale. Run npm run generate.");
   }
 } else {
