@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 from time import monotonic, sleep
+import types
 from unittest.mock import Mock
 from uuid import UUID, uuid4
 
@@ -19,6 +20,13 @@ AI_SERVICE_DIR = SERVICES_DIR / "ai-service"
 for path in (str(SERVICES_DIR), str(AI_SERVICE_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
+
+try:
+    import shared.factory  # noqa: F401
+except ModuleNotFoundError:
+    stub_factory = types.ModuleType("shared.factory")
+    stub_factory.create_service = lambda *args, **kwargs: None
+    sys.modules["shared.factory"] = stub_factory
 
 from app.adapters.gemini_moderation_fake import FakeModerationGeminiAdapter  # noqa: E402
 from app.models import MODELS  # noqa: E402
