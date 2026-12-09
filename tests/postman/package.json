@@ -1,0 +1,15 @@
+{
+  "name": "hotelgenie-core-api-tests",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "generate": "node generate-collection.cjs",
+    "check": "node generate-collection.cjs --check",
+    "test": "node run-newman.cjs"
+  },
+  "devDependencies": {
+    "newman": "6.2.3",
+    "yaml": "2.9.1"
+  }
+}

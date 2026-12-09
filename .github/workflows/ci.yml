@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
+      HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-core-ci-${{ github.run_id }}-${{ github.run_attempt }}
       HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:8080
     steps:
       - uses: actions/checkout@v5
@@ -35,7 +35,14 @@ jobs:
       - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
       - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" run --rm migrate
       - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
-      - run: python -B -m pytest -q -s -rA tests/test_core_api.py
+      - run: python -B -m pytest -q -s -rA --junitxml="$RUNNER_TEMP/hotelgenie-core.xml" tests/test_core_api.py
+      - name: Save Core JUnit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hotelgenie-core-junit
+          path: ${{ runner.temp }}/hotelgenie-core.xml
+          if-no-files-found: ignore
       - if: always()
         run: |
           if test -s "$HOTELGENIE_TEST_ENV"; then
@@ -125,12 +132,12 @@ jobs:
               names = ", ".join(case.attrib["name"] for case in skipped)
               raise SystemExit(f"Messaging CI requires all tests to run. Skipped: {names}")
           PY
-      - name: Save Redis recreation evidence
-        if: always() && matrix.suite == 'relay-persistence'
+      - name: Save messaging JUnit evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: redis-compose-recreation
-          path: ${{ runner.temp }}/redis-relay-persistence.xml
+          name: hotelgenie-messaging-${{ matrix.suite }}-junit
+          path: ${{ runner.temp }}/redis-${{ matrix.suite }}.xml
           if-no-files-found: ignore
       - name: Clean up isolated Compose project
         if: always()

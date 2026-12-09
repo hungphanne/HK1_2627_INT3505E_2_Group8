@@ -133,7 +133,7 @@ def get_booking(booking_id):
 
 
 def list_bookings():
-    page, per_page = pagination(query_args("page", "per_page"))
+    page, per_page = pagination(query_args("page", "per_page"), maximum=100)
     db = current_app.extensions["data"]
     model = db.orm["Booking"]
     with db.session() as session:

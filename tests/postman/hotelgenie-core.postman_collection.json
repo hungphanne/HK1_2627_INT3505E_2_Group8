@@ -1,0 +1,2658 @@
+{
+  "info": {
+    "name": "HotelGenie Core API",
+    "description": "Generated from generate-collection.cjs and the Core responses in the public OpenAPI contract.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "invalid_token",
+      "value": "not-a-jwt"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "second_user_token",
+      "value": ""
+    },
+    {
+      "key": "hotel_id",
+      "value": ""
+    },
+    {
+      "key": "room_id",
+      "value": ""
+    },
+    {
+      "key": "booking_id",
+      "value": ""
+    },
+    {
+      "key": "idempotency_key",
+      "value": ""
+    },
+    {
+      "key": "check_in",
+      "value": ""
+    },
+    {
+      "key": "check_out",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const expected = {",
+          "  \"Register owner with normalized email\": {",
+          "    \"status\": 201,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"User\"",
+          "  },",
+          "  \"Reject registration missing fields\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Reject duplicate email\": {",
+          "    \"status\": 409,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"EMAIL_ALREADY_EXISTS\"",
+          "  },",
+          "  \"Login as owner\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"TokenResponse\"",
+          "  },",
+          "  \"Reject wrong credentials\": {",
+          "    \"status\": 401,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_CREDENTIALS\"",
+          "  },",
+          "  \"Get owner profile\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"User\"",
+          "  },",
+          "  \"Reject profile without JWT\": {",
+          "    \"status\": 401,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"UNAUTHORIZED\"",
+          "  },",
+          "  \"Reject profile with invalid JWT\": {",
+          "    \"status\": 401,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"UNAUTHORIZED\"",
+          "  },",
+          "  \"Register independent second user\": {",
+          "    \"status\": 201,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"User\"",
+          "  },",
+          "  \"Login as second user\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"TokenResponse\"",
+          "  },",
+          "  \"List hotels and discover seeded hotel\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"HotelList\"",
+          "  },",
+          "  \"Get hotel detail\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Hotel\"",
+          "  },",
+          "  \"Filter hotels by city and guest count\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"HotelList\"",
+          "  },",
+          "  \"Read first hotel page\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"HotelList\"",
+          "  },",
+          "  \"Read second hotel page\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"HotelList\"",
+          "  },",
+          "  \"Hotel not found\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"List available rooms and discover booking room\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"RoomList\"",
+          "  },",
+          "  \"Get room detail\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Room\"",
+          "  },",
+          "  \"Filter rooms by nightly price\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"RoomList\"",
+          "  },",
+          "  \"Room not found\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"Room list for missing hotel\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"Create booking as owner\": {",
+          "    \"status\": 201,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Booking\"",
+          "  },",
+          "  \"List owner bookings with pagination\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"BookingList\"",
+          "  },",
+          "  \"Get owner booking detail\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Booking\"",
+          "  },",
+          "  \"Reject booking creation without JWT\": {",
+          "    \"status\": 401,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"UNAUTHORIZED\"",
+          "  },",
+          "  \"Reject booking list without JWT\": {",
+          "    \"status\": 401,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"UNAUTHORIZED\"",
+          "  },",
+          "  \"Second token resolves to second account\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"User\"",
+          "  },",
+          "  \"Hide owner booking from second user\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"Prevent second user from cancelling owner booking\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"Second user booking list excludes owner records\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"BookingList\"",
+          "  },",
+          "  \"Reject unsupported hotel sort\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Reject hotel page size above maximum\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Reject zero guests in room search\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Reject inverted room price bounds\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_PRICE_RANGE\"",
+          "  },",
+          "  \"Reject incomplete booking payload\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Reject booking without idempotency key\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Reject empty booking date range\": {",
+          "    \"status\": 422,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_DATE_RANGE\"",
+          "  },",
+          "  \"Reject booking in the past\": {",
+          "    \"status\": 422,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"PAST_CHECK_IN\"",
+          "  },",
+          "  \"Reject booking for nonexistent room\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"Booking not found for owner\": {",
+          "    \"status\": 404,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"NOT_FOUND\"",
+          "  },",
+          "  \"Reject zero booking page\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Accept booking page size at OpenAPI maximum\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"BookingList\"",
+          "  },",
+          "  \"Reject booking page size above OpenAPI maximum\": {",
+          "    \"status\": 400,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"INVALID_REQUEST\"",
+          "  },",
+          "  \"Replay booking creation\": {",
+          "    \"status\": 201,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Booking\"",
+          "  },",
+          "  \"Reject idempotency key with changed payload\": {",
+          "    \"status\": 409,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"IDEMPOTENCY_KEY_REUSED\"",
+          "  },",
+          "  \"Reject overlapping booking with fresh key\": {",
+          "    \"status\": 409,",
+          "    \"media\": \"application/problem+json\",",
+          "    \"schema\": \"Problem\",",
+          "    \"code\": \"BOOKING_OVERLAP\"",
+          "  },",
+          "  \"Confirmed booking hides room from availability\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"RoomList\"",
+          "  },",
+          "  \"Owner cancels booking\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Booking\"",
+          "  },",
+          "  \"Replay cancellation\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Booking\"",
+          "  },",
+          "  \"Cancellation releases room availability\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"RoomList\"",
+          "  },",
+          "  \"Replay creation after cancellation\": {",
+          "    \"status\": 201,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"Booking\"",
+          "  },",
+          "  \"Verify cancelled booking is still the only owner booking\": {",
+          "    \"status\": 200,",
+          "    \"media\": \"application/json\",",
+          "    \"schema\": \"BookingList\"",
+          "  }",
+          "}[pm.info.requestName];",
+          "const schemas = {",
+          "  \"User\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"id\",",
+          "      \"email\",",
+          "      \"full_name\",",
+          "      \"role\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"email\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"email\"",
+          "      },",
+          "      \"full_name\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"role\": {",
+          "        \"type\": \"string\",",
+          "        \"enum\": [",
+          "          \"customer\"",
+          "        ]",
+          "      }",
+          "    }",
+          "  },",
+          "  \"Problem\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"type\",",
+          "      \"title\",",
+          "      \"status\",",
+          "      \"detail\",",
+          "      \"code\",",
+          "      \"request_id\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"type\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"title\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"status\": {",
+          "        \"type\": \"integer\"",
+          "      },",
+          "      \"detail\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"instance\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"code\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"request_id\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"errors\": {",
+          "        \"type\": \"array\",",
+          "        \"description\": \"Lỗi theo từng field, chỉ có ở 400/422 validation\",",
+          "        \"items\": {",
+          "          \"type\": \"object\",",
+          "          \"additionalProperties\": false,",
+          "          \"required\": [",
+          "            \"field\",",
+          "            \"message\"",
+          "          ],",
+          "          \"properties\": {",
+          "            \"field\": {",
+          "              \"type\": \"string\"",
+          "            },",
+          "            \"message\": {",
+          "              \"type\": \"string\"",
+          "            }",
+          "          }",
+          "        }",
+          "      }",
+          "    }",
+          "  },",
+          "  \"TokenResponse\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"access_token\",",
+          "      \"token_type\",",
+          "      \"expires_in\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"access_token\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"token_type\": {",
+          "        \"type\": \"string\",",
+          "        \"enum\": [",
+          "          \"Bearer\"",
+          "        ]",
+          "      },",
+          "      \"expires_in\": {",
+          "        \"type\": \"integer\",",
+          "        \"minimum\": 1",
+          "      }",
+          "    }",
+          "  },",
+          "  \"HotelList\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"data\",",
+          "      \"pagination\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"data\": {",
+          "        \"type\": \"array\",",
+          "        \"items\": {",
+          "          \"type\": \"object\",",
+          "          \"additionalProperties\": false,",
+          "          \"required\": [",
+          "            \"id\",",
+          "            \"name\",",
+          "            \"city\",",
+          "            \"address\",",
+          "            \"latitude\",",
+          "            \"longitude\"",
+          "          ],",
+          "          \"properties\": {",
+          "            \"id\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"uuid\"",
+          "            },",
+          "            \"name\": {",
+          "              \"type\": \"string\"",
+          "            },",
+          "            \"city\": {",
+          "              \"type\": \"string\"",
+          "            },",
+          "            \"address\": {",
+          "              \"type\": \"string\"",
+          "            },",
+          "            \"latitude\": {",
+          "              \"type\": \"number\",",
+          "              \"minimum\": -90,",
+          "              \"maximum\": 90",
+          "            },",
+          "            \"longitude\": {",
+          "              \"type\": \"number\",",
+          "              \"minimum\": -180,",
+          "              \"maximum\": 180",
+          "            },",
+          "            \"description\": {",
+          "              \"type\": \"string\"",
+          "            }",
+          "          }",
+          "        }",
+          "      },",
+          "      \"pagination\": {",
+          "        \"type\": \"object\",",
+          "        \"additionalProperties\": false,",
+          "        \"required\": [",
+          "          \"page\",",
+          "          \"per_page\",",
+          "          \"total\",",
+          "          \"total_pages\"",
+          "        ],",
+          "        \"properties\": {",
+          "          \"page\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 1",
+          "          },",
+          "          \"per_page\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 1",
+          "          },",
+          "          \"total\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 0",
+          "          },",
+          "          \"total_pages\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 0",
+          "          }",
+          "        }",
+          "      }",
+          "    }",
+          "  },",
+          "  \"Hotel\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"id\",",
+          "      \"name\",",
+          "      \"city\",",
+          "      \"address\",",
+          "      \"latitude\",",
+          "      \"longitude\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"name\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"city\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"address\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"latitude\": {",
+          "        \"type\": \"number\",",
+          "        \"minimum\": -90,",
+          "        \"maximum\": 90",
+          "      },",
+          "      \"longitude\": {",
+          "        \"type\": \"number\",",
+          "        \"minimum\": -180,",
+          "        \"maximum\": 180",
+          "      },",
+          "      \"description\": {",
+          "        \"type\": \"string\"",
+          "      }",
+          "    }",
+          "  },",
+          "  \"RoomList\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"data\",",
+          "      \"pagination\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"data\": {",
+          "        \"type\": \"array\",",
+          "        \"items\": {",
+          "          \"type\": \"object\",",
+          "          \"additionalProperties\": false,",
+          "          \"required\": [",
+          "            \"id\",",
+          "            \"hotel_id\",",
+          "            \"name\",",
+          "            \"capacity\",",
+          "            \"price_per_night_vnd\",",
+          "            \"active\"",
+          "          ],",
+          "          \"properties\": {",
+          "            \"id\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"uuid\"",
+          "            },",
+          "            \"hotel_id\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"uuid\"",
+          "            },",
+          "            \"name\": {",
+          "              \"type\": \"string\"",
+          "            },",
+          "            \"capacity\": {",
+          "              \"type\": \"integer\",",
+          "              \"minimum\": 1",
+          "            },",
+          "            \"price_per_night_vnd\": {",
+          "              \"type\": \"integer\",",
+          "              \"minimum\": 0",
+          "            },",
+          "            \"active\": {",
+          "              \"type\": \"boolean\"",
+          "            }",
+          "          }",
+          "        }",
+          "      },",
+          "      \"pagination\": {",
+          "        \"type\": \"object\",",
+          "        \"additionalProperties\": false,",
+          "        \"required\": [",
+          "          \"page\",",
+          "          \"per_page\",",
+          "          \"total\",",
+          "          \"total_pages\"",
+          "        ],",
+          "        \"properties\": {",
+          "          \"page\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 1",
+          "          },",
+          "          \"per_page\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 1",
+          "          },",
+          "          \"total\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 0",
+          "          },",
+          "          \"total_pages\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 0",
+          "          }",
+          "        }",
+          "      }",
+          "    }",
+          "  },",
+          "  \"Room\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"id\",",
+          "      \"hotel_id\",",
+          "      \"name\",",
+          "      \"capacity\",",
+          "      \"price_per_night_vnd\",",
+          "      \"active\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"hotel_id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"name\": {",
+          "        \"type\": \"string\"",
+          "      },",
+          "      \"capacity\": {",
+          "        \"type\": \"integer\",",
+          "        \"minimum\": 1",
+          "      },",
+          "      \"price_per_night_vnd\": {",
+          "        \"type\": \"integer\",",
+          "        \"minimum\": 0",
+          "      },",
+          "      \"active\": {",
+          "        \"type\": \"boolean\"",
+          "      }",
+          "    }",
+          "  },",
+          "  \"Booking\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"id\",",
+          "      \"user_id\",",
+          "      \"room_id\",",
+          "      \"check_in\",",
+          "      \"check_out\",",
+          "      \"guests\",",
+          "      \"total_price_vnd\",",
+          "      \"status\",",
+          "      \"created_at\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"user_id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"room_id\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"uuid\"",
+          "      },",
+          "      \"check_in\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"date\"",
+          "      },",
+          "      \"check_out\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"date\"",
+          "      },",
+          "      \"guests\": {",
+          "        \"type\": \"integer\",",
+          "        \"minimum\": 1",
+          "      },",
+          "      \"total_price_vnd\": {",
+          "        \"type\": \"integer\",",
+          "        \"minimum\": 0",
+          "      },",
+          "      \"status\": {",
+          "        \"type\": \"string\",",
+          "        \"enum\": [",
+          "          \"confirmed\",",
+          "          \"cancelled\"",
+          "        ]",
+          "      },",
+          "      \"created_at\": {",
+          "        \"type\": \"string\",",
+          "        \"format\": \"date-time\"",
+          "      }",
+          "    }",
+          "  },",
+          "  \"BookingList\": {",
+          "    \"type\": \"object\",",
+          "    \"additionalProperties\": false,",
+          "    \"required\": [",
+          "      \"data\",",
+          "      \"pagination\"",
+          "    ],",
+          "    \"properties\": {",
+          "      \"data\": {",
+          "        \"type\": \"array\",",
+          "        \"items\": {",
+          "          \"type\": \"object\",",
+          "          \"additionalProperties\": false,",
+          "          \"required\": [",
+          "            \"id\",",
+          "            \"user_id\",",
+          "            \"room_id\",",
+          "            \"check_in\",",
+          "            \"check_out\",",
+          "            \"guests\",",
+          "            \"total_price_vnd\",",
+          "            \"status\",",
+          "            \"created_at\"",
+          "          ],",
+          "          \"properties\": {",
+          "            \"id\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"uuid\"",
+          "            },",
+          "            \"user_id\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"uuid\"",
+          "            },",
+          "            \"room_id\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"uuid\"",
+          "            },",
+          "            \"check_in\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"date\"",
+          "            },",
+          "            \"check_out\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"date\"",
+          "            },",
+          "            \"guests\": {",
+          "              \"type\": \"integer\",",
+          "              \"minimum\": 1",
+          "            },",
+          "            \"total_price_vnd\": {",
+          "              \"type\": \"integer\",",
+          "              \"minimum\": 0",
+          "            },",
+          "            \"status\": {",
+          "              \"type\": \"string\",",
+          "              \"enum\": [",
+          "                \"confirmed\",",
+          "                \"cancelled\"",
+          "              ]",
+          "            },",
+          "            \"created_at\": {",
+          "              \"type\": \"string\",",
+          "              \"format\": \"date-time\"",
+          "            }",
+          "          }",
+          "        }",
+          "      },",
+          "      \"pagination\": {",
+          "        \"type\": \"object\",",
+          "        \"additionalProperties\": false,",
+          "        \"required\": [",
+          "          \"page\",",
+          "          \"per_page\",",
+          "          \"total\",",
+          "          \"total_pages\"",
+          "        ],",
+          "        \"properties\": {",
+          "          \"page\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 1",
+          "          },",
+          "          \"per_page\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 1",
+          "          },",
+          "          \"total\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 0",
+          "          },",
+          "          \"total_pages\": {",
+          "            \"type\": \"integer\",",
+          "            \"minimum\": 0",
+          "          }",
+          "        }",
+          "      }",
+          "    }",
+          "  }",
+          "};",
+          "pm.test(\"HTTP \" + expected.status, () => pm.response.to.have.status(expected.status));",
+          "const media = (pm.response.headers.get(\"Content-Type\") || \"\").split(\";\")[0].trim().toLowerCase();",
+          "pm.test(\"Content-Type \" + expected.media, () => pm.expect(media).to.equal(expected.media));",
+          "pm.test(\"OpenAPI schema \" + expected.schema, () => pm.response.to.have.jsonSchema(schemas[expected.schema]));",
+          "if (expected.code && pm.response.code === expected.status && media === expected.media) {",
+          "  pm.test(\"Problem code, status and request ID match the response\", () => {",
+          "    const problem = pm.response.json();",
+          "    pm.expect(problem.code).to.equal(expected.code);",
+          "    pm.expect(problem.status).to.equal(expected.status);",
+          "    pm.expect(problem.request_id).to.be.a(\"string\").and.not.be.empty;",
+          "    pm.expect(problem.request_id).to.equal(pm.response.headers.get(\"X-Request-ID\"));",
+          "  });",
+          "}",
+          "if (expected.status === 401) {",
+          "  pm.test(\"401 includes the Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register owner with normalized email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/register",
+            "description": "OpenAPI operation: registerUser. Expected HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \" {{registration_email}} \",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"HotelGenie QA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "    const guid = () => pm.variables.replaceIn(\"{{$guid}}\");",
+                  "    const values = pm.collectionVariables;",
+                  "    const runId = guid();",
+                  "    const email = `qa-${runId}@example.com`;",
+                  "    const localDay = new Date(Date.now() + 7 * 60 * 60 * 1000);",
+                  "    localDay.setUTCHours(0, 0, 0, 0);",
+                  "    const offset = 14 + (parseInt(runId.slice(0, 6), 16) % 280);",
+                  "    const date = (days) => new Date(localDay.getTime() + days * 86400000).toISOString().slice(0, 10);",
+                  "    for (const [name, value] of Object.entries({",
+                  "      email, registration_email: email.toUpperCase(), password: `qa-${guid()}`,",
+                  "      second_email: `qa-${guid()}@example.com`, second_password: `qa-${guid()}`,",
+                  "      missing_id: guid(), idempotency_key: guid(), other_idempotency_key: guid(),",
+                  "      check_in: date(offset), check_out: date(offset + 2), nights: 2,",
+                  "      past_in: date(-3), past_out: date(-1),",
+                  "      access_token: \"\", second_user_token: \"\", booking_id: \"\", hotel_id: \"\", room_id: \"\",",
+                  "    })) values.set(name, value);",
+                  "  })();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, put, test }) => {",
+                  "    test(\"Email is normalized and registration returns the requested customer profile\", () => {",
+                  "      pm.expect(body.email).to.equal(get(\"email\"));",
+                  "      pm.expect(body.full_name).to.equal(\"HotelGenie QA\");",
+                  "      pm.expect(body.role).to.equal(\"customer\");",
+                  "    });",
+                  "    put(\"profile\", JSON.stringify(body));",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject registration missing fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/register",
+            "description": "OpenAPI operation: registerUser. Expected HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/register",
+            "description": "OpenAPI operation: registerUser. Expected HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"HotelGenie QA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login as owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/token",
+            "description": "OpenAPI operation: issueToken. Expected HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { put, header, test }) => {",
+                  "    test(\"Login issues a JWT and disables caching\", () => {",
+                  "      pm.expect(/^[^.]+\\.[^.]+\\.[^.]+$/.test(body.access_token)).to.equal(true);",
+                  "      pm.expect(header(\"Cache-Control\")).to.equal(\"no-store\");",
+                  "    });",
+                  "    put(\"access_token\", body.access_token);",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject wrong credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/token",
+            "description": "OpenAPI operation: issueToken. Expected HTTP 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"wrong-{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get owner profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/me",
+            "description": "OpenAPI operation: getCurrentUser. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Token resolves to the registered owner\", () => {",
+                  "    pm.expect(body).to.deep.equal(read(\"profile\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject profile without JWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/me",
+            "description": "OpenAPI operation: getCurrentUser. Expected HTTP 401."
+          }
+        },
+        {
+          "name": "Reject profile with invalid JWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{invalid_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/me",
+            "description": "OpenAPI operation: getCurrentUser. Expected HTTP 401."
+          }
+        },
+        {
+          "name": "Register independent second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/register",
+            "description": "OpenAPI operation: registerUser. Expected HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{second_email}}\",\n  \"password\": \"{{second_password}}\",\n  \"full_name\": \"HotelGenie QA Second\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, read, put, test }) => {",
+                  "    test(\"Second account has a distinct identity\", () => {",
+                  "      pm.expect(body.id).not.to.equal(read(\"profile\").id);",
+                  "      pm.expect(body.email).to.equal(get(\"second_email\"));",
+                  "    });",
+                  "    put(\"second_profile\", JSON.stringify(body));",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/token",
+            "description": "OpenAPI operation: issueToken. Expected HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{second_email}}\",\n  \"password\": \"{{second_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, put, header, test }) => {",
+                  "    test(\"Second account receives its own uncached token\", () => {",
+                  "      pm.expect(body.access_token !== get(\"access_token\")).to.equal(true);",
+                  "      pm.expect(header(\"Cache-Control\")).to.equal(\"no-store\");",
+                  "    });",
+                  "    put(\"second_user_token\", body.access_token);",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hotels",
+      "item": [
+        {
+          "name": "List hotels and discover seeded hotel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels?sort=name",
+            "description": "OpenAPI operation: listHotels. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { put, test }) => {",
+                  "    test(\"Seeded catalog has at least two distinct hotels for pagination\", () => {",
+                  "      pm.expect(body.data).to.have.length.at.least(2);",
+                  "      pm.expect(new Set(body.data.map((hotel) => hotel.id)).size).to.equal(body.data.length);",
+                  "      pm.expect(body.pagination.total).to.be.at.least(body.data.length);",
+                  "    });",
+                  "    const hotel = body.data[0];",
+                  "    if (hotel) {",
+                  "      put(\"hotel\", JSON.stringify(hotel));",
+                  "      put(\"hotel_id\", hotel.id);",
+                  "      put(\"hotel_city\", encodeURIComponent(hotel.city.toUpperCase()));",
+                  "    }",
+                  "    put(\"hotel_total\", body.pagination.total);",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get hotel detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}",
+            "description": "OpenAPI operation: getHotel. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Hotel detail matches catalog data\", () => {",
+                  "    pm.expect(body).to.deep.equal(read(\"hotel\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter hotels by city and guest count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels?city={{hotel_city}}&guests=2",
+            "description": "OpenAPI operation: listHotels. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, read, test }) => test(\"Supported filters keep the selected city and eligible hotel\", () => {",
+                  "    pm.expect(body.data.some((hotel) => hotel.id === get(\"hotel_id\"))).to.equal(true);",
+                  "    pm.expect(body.data.every((hotel) => hotel.city.toLowerCase() === read(\"hotel\").city.toLowerCase())).to.equal(true);",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read first hotel page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels?sort=name&page=1&per_page=1",
+            "description": "OpenAPI operation: listHotels. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, read, test }) => test(\"Page one is stable with size one and correct totals\", () => {",
+                  "    pm.expect(body.data).to.deep.equal([read(\"hotel\")]);",
+                  "    pm.expect(body.pagination).to.deep.equal({",
+                  "      page: 1, per_page: 1, total: Number(get(\"hotel_total\")), total_pages: Number(get(\"hotel_total\")),",
+                  "    });",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read second hotel page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels?sort=name&page=2&per_page=1",
+            "description": "OpenAPI operation: listHotels. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, test }) => test(\"Page two returns a different hotel with the same total\", () => {",
+                  "    pm.expect(body.data).to.have.lengthOf(1);",
+                  "    pm.expect(body.data[0].id).not.to.equal(get(\"hotel_id\"));",
+                  "    pm.expect(body.pagination.page).to.equal(2);",
+                  "    pm.expect(body.pagination.total).to.equal(Number(get(\"hotel_total\")));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hotel not found",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{missing_id}}",
+            "description": "OpenAPI operation: getHotel. Expected HTTP 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rooms",
+      "item": [
+        {
+          "name": "List available rooms and discover booking room",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/rooms?guests=2&check_in={{check_in}}&check_out={{check_out}}",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, put, test }) => {",
+                  "    test(\"Available rooms belong to the hotel, are active and fit two guests\", () => {",
+                  "      pm.expect(body.data).not.to.be.empty;",
+                  "      pm.expect(body.data.every((room) => room.hotel_id === get(\"hotel_id\") && room.active &&",
+                  "        room.capacity >= 2)).to.equal(true);",
+                  "    });",
+                  "    const room = body.data[0];",
+                  "    if (room) {",
+                  "      put(\"room_id\", room.id);",
+                  "      put(\"room\", JSON.stringify(room));",
+                  "      put(\"room_price\", room.price_per_night_vnd);",
+                  "    }",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get room detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/rooms/{{room_id}}",
+            "description": "OpenAPI operation: getRoom. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Room detail matches the selected room\", () => {",
+                  "    pm.expect(body).to.deep.equal(read(\"room\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter rooms by nightly price",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/rooms?guests=2&max_price_vnd={{room_price}}&check_in={{check_in}}&check_out={{check_out}}",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, test }) => test(\"Room price filter keeps only rooms at or below the cap\", () => {",
+                  "    pm.expect(body.data.some((room) => room.id === get(\"room_id\"))).to.equal(true);",
+                  "    pm.expect(body.data.every((room) => room.price_per_night_vnd <= Number(get(\"room_price\")))).to.equal(true);",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Room not found",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/rooms/{{missing_id}}",
+            "description": "OpenAPI operation: getRoom. Expected HTTP 404."
+          }
+        },
+        {
+          "name": "Room list for missing hotel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{missing_id}}/rooms",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Create booking as owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, read, put, header, test }) => {",
+                  "    test(\"Confirmed booking snapshots owner, room, dates, guests and total price\", () => {",
+                  "      pm.expect(body.user_id).to.equal(read(\"profile\").id);",
+                  "      pm.expect(body.room_id).to.equal(get(\"room_id\"));",
+                  "      pm.expect(body.check_in).to.equal(get(\"check_in\"));",
+                  "      pm.expect(body.check_out).to.equal(get(\"check_out\"));",
+                  "      pm.expect(body.guests).to.equal(2);",
+                  "      pm.expect(body.status).to.equal(\"confirmed\");",
+                  "      pm.expect(body.total_price_vnd).to.equal(read(\"room\").price_per_night_vnd * Number(get(\"nights\")));",
+                  "    });",
+                  "    test(\"Creation returns the correct Location\", () => {",
+                  "      pm.expect(header(\"Location\")).to.equal(`/api/v1/bookings/${body.id}`);",
+                  "    });",
+                  "    put(\"booking_id\", body.id);",
+                  "    put(\"created_booking\", JSON.stringify(body));",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List owner bookings with pagination",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings?page=1&per_page=1",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"New owner has exactly one booking and one page\", () => {",
+                  "    pm.expect(body.data).to.deep.equal([read(\"created_booking\")]);",
+                  "    pm.expect(body.pagination).to.deep.equal({ page: 1, per_page: 1, total: 1, total_pages: 1 });",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get owner booking detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}",
+            "description": "OpenAPI operation: getMyBooking. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Booking detail matches the creation snapshot\", () => {",
+                  "    pm.expect(body).to.deep.equal(read(\"created_booking\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Security",
+      "item": [
+        {
+          "name": "Reject booking creation without JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{other_idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject booking list without JWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 401."
+          }
+        },
+        {
+          "name": "Second token resolves to second account",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{second_user_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/me",
+            "description": "OpenAPI operation: getCurrentUser. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Second token belongs to the second user\", () => {",
+                  "    pm.expect(body).to.deep.equal(read(\"second_profile\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hide owner booking from second user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{second_user_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}",
+            "description": "OpenAPI operation: getMyBooking. Expected HTTP 404."
+          }
+        },
+        {
+          "name": "Prevent second user from cancelling owner booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{second_user_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}",
+            "description": "OpenAPI operation: cancelMyBooking. Expected HTTP 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Second user booking list excludes owner records",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{second_user_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { test }) => test(\"New second user has no bookings\", () => {",
+                  "    pm.expect(body.data).to.deep.equal([]);",
+                  "    pm.expect(body.pagination.total).to.equal(0);",
+                  "    pm.expect(body.pagination.total_pages).to.equal(0);",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation",
+      "item": [
+        {
+          "name": "Reject unsupported hotel sort",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels?sort=unsupported",
+            "description": "OpenAPI operation: listHotels. Expected HTTP 400."
+          }
+        },
+        {
+          "name": "Reject hotel page size above maximum",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels?per_page=101",
+            "description": "OpenAPI operation: listHotels. Expected HTTP 400."
+          }
+        },
+        {
+          "name": "Reject zero guests in room search",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/rooms?guests=0",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 400."
+          }
+        },
+        {
+          "name": "Reject inverted room price bounds",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/rooms?min_price_vnd=500&max_price_vnd=1",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 400."
+          }
+        },
+        {
+          "name": "Reject incomplete booking payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{other_idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject booking without idempotency key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject empty booking date range",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{other_idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_in}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject booking in the past",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{other_idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{past_in}}\",\n  \"check_out\": \"{{past_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject booking for nonexistent room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{other_idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{missing_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Booking not found for owner",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{missing_id}}",
+            "description": "OpenAPI operation: getMyBooking. Expected HTTP 404."
+          }
+        },
+        {
+          "name": "Reject zero booking page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings?page=0",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 400."
+          }
+        },
+        {
+          "name": "Accept booking page size at OpenAPI maximum",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings?per_page=100",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Booking is returned intact at the maximum page size\", () => {",
+                  "    pm.expect(body.data).to.deep.equal([read(\"created_booking\")]);",
+                  "    pm.expect(body.pagination.per_page).to.equal(Number(pm.request.url.query.get(\"per_page\")));",
+                  "    pm.expect(body.pagination.total).to.equal(1);",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject booking page size above OpenAPI maximum",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings?per_page=101",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 400."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Business Rules",
+      "item": [
+        {
+          "name": "Replay booking creation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, header, test }) => test(\"Replay returns the original body, Location and marker\", () => {",
+                  "  const original = read(\"created_booking\");",
+                  "  pm.expect(body).to.deep.equal(original);",
+                  "  pm.expect(header(\"Location\")).to.equal(`/api/v1/bookings/${original.id}`);",
+                  "  pm.expect(header(\"Idempotent-Replayed\")).to.equal(\"true\");",
+                  "}))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject idempotency key with changed payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject overlapping booking with fresh key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{other_idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirmed booking hides room from availability",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/rooms?guests=2&check_in={{check_in}}&check_out={{check_out}}",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { get, test }) => test(\"Booked room is absent for the same interval\", () => {",
+                  "    pm.expect(body.data.some((room) => room.id === get(\"room_id\"))).to.equal(false);",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner cancels booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}",
+            "description": "OpenAPI operation: cancelMyBooking. Expected HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, put, test }) => {",
+                  "    test(\"Cancellation changes status and preserves the Booking snapshot\", () => {",
+                  "      pm.expect(body).to.deep.equal({ ...read(\"created_booking\"), status: \"cancelled\" });",
+                  "    });",
+                  "    put(\"cancelled_booking\", JSON.stringify(body));",
+                  "  })(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay cancellation",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}",
+            "description": "OpenAPI operation: cancelMyBooking. Expected HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Repeated cancellation returns the same cancelled resource\", () => {",
+                  "    pm.expect(body).to.deep.equal(read(\"cancelled_booking\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancellation releases room availability",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/rooms?guests=2&check_in={{check_in}}&check_out={{check_out}}",
+            "description": "OpenAPI operation: listHotelRooms. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"The original room returns to availability\", () => {",
+                  "    pm.expect(body.data).to.deep.include(read(\"room\"));",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay creation after cancellation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: createBooking. Expected HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"check_in\": \"{{check_in}}\",\n  \"check_out\": \"{{check_out}}\",\n  \"guests\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, header, test }) => test(\"Replay returns the original body, Location and marker\", () => {",
+                  "  const original = read(\"created_booking\");",
+                  "  pm.expect(body).to.deep.equal(original);",
+                  "  pm.expect(header(\"Location\")).to.equal(`/api/v1/bookings/${original.id}`);",
+                  "  pm.expect(header(\"Idempotent-Replayed\")).to.equal(\"true\");",
+                  "}))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify cancelled booking is still the only owner booking",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings",
+            "description": "OpenAPI operation: listMyBookings. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { read, test }) => test(\"Failures and replays did not add a second booking or reactivate it\", () => {",
+                  "    pm.expect(body.data).to.deep.equal([read(\"cancelled_booking\")]);",
+                  "    pm.expect(body.pagination.total).to.equal(1);",
+                  "  }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
