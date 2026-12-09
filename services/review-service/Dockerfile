@@ -8,5 +8,6 @@ COPY services/shared/ ../shared/
 COPY docs/contracts/events/*.schema.json ../shared/event_schemas/
 COPY services/review-service/app/ ./app/
 COPY services/review-service/wsgi.py .
+COPY docs/contracts/events/review.*.schema.json ./event_schemas/
 USER 10001:10001
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "wsgi:app"]
