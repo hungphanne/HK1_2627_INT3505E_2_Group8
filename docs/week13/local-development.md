@@ -16,7 +16,7 @@ python tests/smoke.py --project hotelgenie-dev
 
 Health và catalog trả 200. Hồ sơ thiếu token trả 401 và internal từ ingress trả 404. Review, AI và Places còn scaffold. Dùng `docker compose -p hotelgenie-dev logs migrate` để xem trạng thái version và seed. `docker compose -p hotelgenie-dev run --rm --no-deps migrate` kiểm tra chạy lại trên cùng DB. Nâng cấp baseline Phase 1 bằng `up --build` cùng env và project để migration 003 áp dụng trên volume hiện có.
 
-Chỉ Gateway publish port. Dùng `--gateway-port` khi tạo env khác và `--gateway` tương ứng khi chạy smoke. `DEMO_SEED=1` bật catalog minh họa; `DEMO_SEED=0` dùng schema trống và không chạy bài smoke đếm 2 khách sạn/8 phòng. Giữ cùng file môi trường khi dùng lại volume. `docker compose -p hotelgenie-dev down` dừng stack và giữ dữ liệu. Tránh tùy chọn xóa volume khi muốn giữ dữ liệu.
+Chỉ Gateway publish port. Dùng `--gateway-port` khi tạo env khác và `--gateway` tương ứng khi chạy smoke. `DEMO_SEED=1` bật catalog minh họa; `DEMO_SEED=0` dùng schema trống và không chạy bài smoke đếm 2 khách sạn/8 phòng. Dùng lại cùng ENV và Compose project để giữ volume PostgreSQL và Redis qua `down` rồi `up`. Tránh `down -v` với development. Nếu nâng cấp stack cũ còn gắn anonymous volume cho Redis, chuyển dữ liệu trước lần recreate đầu tiên. [Runbook chuyển volume Redis](../week14/wp1/REDIS-HANDOVER.md#chuyển-anonymous-volume-sang-named-volume)
 
 Bootstrap dùng mật khẩu PostgreSQL admin chỉ trong DB và job migration. Năm app dùng DB login theo schema, cùng JWT key local chỉ truyền tới các service cần xác minh. Cấu hình local không dùng cho production. Không chia sẻ file env, output của `docker compose config` đầy đủ hoặc output inspect chứa environment.
 

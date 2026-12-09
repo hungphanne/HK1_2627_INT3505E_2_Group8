@@ -25,3 +25,18 @@ Những lựa chọn dưới đây dùng cho bản triển khai và kiểm thử
 | D-05 · Giữ guard Phase 1 | JWT máy dùng khóa riêng, issuer `hotelgenie-internal`, audience service nhận và subject service gọi, TTL 30 giây. HTTP client đặt timeout socket 2 giây, không tự retry; dependency lỗi/malformed trả 503. | `test_internal_operations_and_dependency_failures` và probe Phase 1 |
 | D-10 · Phân trang | Hotel nhận sort theo whitelist, thêm ID để ổn định. Room sắp theo giá tăng và ID. Availability lọc trước khi phân trang, batch tối đa 100 phòng. Booking list chỉ có page/per_page, mặc định 1/20, mới nhất trước và tie-break bằng ID. Khai báo bổ sung 400 cho tham số list Booking sai. | `test_catalog_and_filters`, `test_gateway_end_to_end` |
 | Replay và outbox | Scope key theo owner + route. Chuẩn hóa UUID/ngày trước khi hash. Advisory lock theo scope bảo vệ request đồng thời, unique PK giữ bất biến. Migration 003 lưu body 201 gốc. UUID request cục bộ dùng làm correlation ID. Ghi outbox cùng transaction, publisher xử lý ở Phase 3. | E2E, hai ca cạnh tranh PostgreSQL và test rollback |
+
+## W14 · ADR-03 · Redis Streams đã chốt
+
+Lead xác nhận topology W14 tại WP1 Phase 3.
+
+| Stream | Consumer group |
+| --- | --- |
+| `hotelgenie:events:booking` | `booking-audit-v1` |
+| `hotelgenie:events:review-submitted` | `ai-moderation-v1` |
+| `hotelgenie:events:review-moderated` | `review-moderation-v1` |
+
+- Tạo group mới từ `0-0`. Mỗi entry nghiệp vụ chứa field `event` là JSON envelope theo schema v1 hiện hành.
+- Delivery **at-least-once**. Giữ nguyên UUID `event_id` khi publish lại và dùng UUID để dedupe trong phạm vi group. Redis entry ID do Redis cấp và dùng để ACK.
+- ACK sau khi durable processing đã commit, kể cả khi xử lý lại một UUID đã commit trước đó.
+- Chốt quy ước tên DLQ `hotelgenie:events:dlq:<group>`. Retry, reclaim, retention và vòng đời DLQ triển khai trong phase sau.

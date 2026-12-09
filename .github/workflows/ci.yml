@@ -14,6 +14,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
+      HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:8080
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -25,20 +28,115 @@ jobs:
             tests/phase2-requirements.txt
       - run: python -m pip install -r tests/phase2-requirements.txt
       - run: python -B docs/contracts/validate_contracts.py
-      - run: python scripts/init_local_env.py
-      - run: docker compose -p hotelgenie-phase2-ci config --quiet
-      - run: docker compose -p hotelgenie-phase2-ci up --build -d --wait --wait-timeout 150
-      - run: python tests/smoke.py --project hotelgenie-phase2-ci
-      - run: docker compose -p hotelgenie-phase2-ci run --rm migrate
-      - run: python tests/smoke.py --project hotelgenie-phase2-ci
+      - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-core.env" >> "$GITHUB_ENV"
+      - run: python scripts/init_local_env.py --output "$HOTELGENIE_TEST_ENV"
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" config --quiet
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" up --build -d --wait --wait-timeout 150
+      - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
+      - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" run --rm migrate
+      - run: python tests/smoke.py --project "$HOTELGENIE_TEST_PROJECT" --env-file "$HOTELGENIE_TEST_ENV"
       - run: python -B -m pytest -q -s -rA tests/test_core_api.py
-        env:
-          HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-ci
-          HOTELGENIE_TEST_ENV: .env
-          HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:8080
       - if: always()
         run: |
-          if test -s .env; then
-            docker compose -p hotelgenie-phase2-ci ps -a
-            docker compose -p hotelgenie-phase2-ci down
+          if test -s "$HOTELGENIE_TEST_ENV"; then
+            docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" ps -a || true
+            docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" down
+          fi
+
+  messaging:
+    name: Redis messaging (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: foundation
+            tests: tests/test_redis_streams.py
+          - suite: relay
+            tests: tests/test_outbox_relay.py
+          - suite: consumer
+            tests: tests/test_booking_consumer.py
+          - suite: reliability
+            tests: tests/test_stream_reliability.py
+          - suite: relay-persistence
+            tests: tests/test_redis_persistence.py
+    env:
+      COMPOSE_FILE: compose.yaml:tests/compose.outbox-relay.yaml
+      HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-${{ matrix.suite }}-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      HOTELGENIE_TEST_GATEWAY: http://127.0.0.1:18084
+      # Stable loopback bindings allow the reliability suite to restart PostgreSQL and Redis.
+      HOTELGENIE_TEST_PG_PORT: "18085"
+      HOTELGENIE_TEST_REDIS_PORT: "18086"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            docs/contracts/requirements.txt
+            tests/phase2-requirements.txt
+      - run: python -m pip install -r tests/phase2-requirements.txt
+      - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-messaging.env" >> "$GITHUB_ENV"
+      - name: Start isolated Compose services
+        env:
+          MESSAGING_SUITE: ${{ matrix.suite }}
+        run: |
+          python scripts/init_local_env.py --output "$HOTELGENIE_TEST_ENV" --gateway-port "${HOTELGENIE_TEST_GATEWAY##*:}"
+          compose=(docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT")
+          "${compose[@]}" config --quiet
+          if [[ "$MESSAGING_SUITE" == foundation ]]; then
+            "${compose[@]}" up -d --wait --wait-timeout 150 redis
+          else
+            "${compose[@]}" up --build -d --wait --wait-timeout 150
+            # The integration tests start and stop workers at the points required by each case.
+            case "$MESSAGING_SUITE" in
+              relay) "${compose[@]}" --profile relay build booking-relay ;;
+              consumer) "${compose[@]}" --profile relay --profile consumer build booking-relay booking-consumer ;;
+              reliability) "${compose[@]}" --profile consumer build booking-consumer ;;
+            esac
+          fi
+      - name: Run messaging suite
+        env:
+          MESSAGING_SUITE: ${{ matrix.suite }}
+          MESSAGING_TEST_FILE: ${{ matrix.tests }}
+        run: |
+          case "$MESSAGING_SUITE" in
+            foundation) export HOTELGENIE_TEST_REDIS_URL="redis://127.0.0.1:$HOTELGENIE_TEST_REDIS_PORT/0" ;;
+            reliability)
+              export REDIS_CONNECT_TIMEOUT_SECONDS=0.2 REDIS_SOCKET_TIMEOUT_SECONDS=0.2
+              export STREAM_CONSUMER_BLOCK_MS=60 STREAM_MAX_ATTEMPTS=3 STREAM_RECLAIM_IDLE_MS=750
+              export STREAM_RETRY_DELAYS_SECONDS=0.4,0.6 STREAM_RECLAIM_INTERVAL_SECONDS=0.05
+              export STREAM_HANDLER_TIMEOUT_MS=200
+              ;;
+          esac
+          report="$RUNNER_TEMP/redis-$MESSAGING_SUITE.xml"
+          python -B -m pytest -q -s -rA -p no:cacheprovider --junitxml="$report" "$MESSAGING_TEST_FILE"
+          python - "$report" <<'PY'
+          import sys
+          from xml.etree import ElementTree
+
+          skipped = ElementTree.parse(sys.argv[1]).findall(".//testcase[skipped]")
+          if skipped:
+              names = ", ".join(case.attrib["name"] for case in skipped)
+              raise SystemExit(f"Messaging CI requires all tests to run. Skipped: {names}")
+          PY
+      - name: Save Redis recreation evidence
+        if: always() && matrix.suite == 'relay-persistence'
+        uses: actions/upload-artifact@v4
+        with:
+          name: redis-compose-recreation
+          path: ${{ runner.temp }}/redis-relay-persistence.xml
+          if-no-files-found: ignore
+      - name: Clean up isolated Compose project
+        if: always()
+        run: |
+          if test -s "$HOTELGENIE_TEST_ENV"; then
+            compose=(docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT")
+            "${compose[@]}" --profile relay --profile consumer ps -a || true
+            "${compose[@]}" --profile relay --profile consumer down
           fi

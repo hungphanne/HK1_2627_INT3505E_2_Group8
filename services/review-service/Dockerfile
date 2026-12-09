@@ -5,6 +5,7 @@ COPY services/requirements.txt ../requirements.txt
 COPY services/review-service/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY services/shared/ ../shared/
+COPY docs/contracts/events/*.schema.json ../shared/event_schemas/
 COPY services/review-service/app/ ./app/
 COPY services/review-service/wsgi.py .
 USER 10001:10001

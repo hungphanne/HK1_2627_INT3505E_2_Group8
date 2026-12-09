@@ -1,2 +1,5 @@
 -r ../docs/contracts/requirements.txt
 pytest>=8,<10
+redis>=5,<8
+SQLAlchemy>=2.0,<2.1
+psycopg[binary]>=3.2,<4
