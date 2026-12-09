@@ -1,5 +1,6 @@
 """Entrypoint for the AI moderation consumer and outbox relay."""
 import argparse
+import json
 import logging
 from math import isfinite
 import os
@@ -8,6 +9,7 @@ from threading import Event
 
 from app.adapters.gemini_moderation_fake import FakeModerationGeminiAdapter
 from app.adapters.gemini_moderation_live import LiveModerationGeminiAdapter
+from app.models import MODELS
 from app.workers.moderation_worker import ModerationHandler
 from shared.config import environment
 from shared.database import Database
@@ -18,6 +20,21 @@ from shared.redis_streams import (
 from shared.stream_consumer import ConsumerSettings
 from shared.stream_reliability import ReliabilitySettings, ReliableStreamConsumer
 from shared.stream_retry_store import StreamRetryStore
+
+
+class WorkerLogFormatter(logging.Formatter):
+    def format(self, record):
+        fields = {
+            "level": record.levelname, "logger": record.name, "message": record.getMessage(),
+        }
+        for key in (
+            "consumer_group", "consumer_name", "event_id", "event_type", "redis_entry_id",
+            "redis_stream", "outcome", "error_type", "correlation_id", "attempt", "reason_code",
+            "processing_ms", "dlq_entry_id",
+        ):
+            if key in record.__dict__:
+                fields[key] = record.__dict__[key]
+        return json.dumps(fields)
 
 
 def build_adapter(policy):
@@ -51,12 +68,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("consume", "relay"))
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO)
+    handler = logging.StreamHandler()
+    handler.setFormatter(WorkerLogFormatter())
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(), handlers=[handler])
     if os.getenv("DB_USER") != "hg_ai" or not os.getenv("DB_PASSWORD"):
         parser.error("AI worker requires PostgreSQL credentials for hg_ai")
-    db = Database(environment()["DATABASE_URL"], "ai", {
-        "Outbox": "outbox", "ProcessedEvent": "processed_events", "StreamRetry": "stream_retry",
-    })
+    db = Database(environment()["DATABASE_URL"], "ai", MODELS)
     stop = Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())

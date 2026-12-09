@@ -157,3 +157,46 @@ def test_retry_tables_keep_service_ownership():
                 || ':' || has_table_privilege('hg_{other}', '{owner}.stream_retry', 'INSERT')::int
                 || ':' || has_schema_privilege('hg_{owner}', '{owner}', 'CREATE')::int
         """) == "1:0:0"
+
+
+
+def test_provider_exhaustion_dead_letters_without_outbox(account, catalog, manual_ai):
+    review_id = submit(account, catalog, "Good staff")
+    entry_id = wait_for(lambda: submitted_entry(review_id), bool, "Review relay did not publish")
+    assert probe("terminal_retry") == {"provider_calls": 1, "acks": 0}
+    retry_sql = f"FROM ai.stream_retry WHERE entry_id='{entry_id}' AND consumer_group='{GROUP}'"
+    wait_for(lambda: sql(f"SELECT (next_retry_at <= clock_timestamp())::int {retry_sql}"),
+             lambda value: value == "1", "Persisted retry did not become due")
+
+    assert probe("terminal_recover") == {"provider_calls": 1, "acks": 1}
+    assert sql(f"SELECT state || ':' || attempt_count {retry_sql}") == "dead:2"
+    assert sql(f"SELECT count(*) FROM ai.outbox WHERE aggregate_id='{review_id}'") == "0"
+    assert moderation_status(review_id) == "pending"
+    metadata = [json.loads(fields[1]) for _, fields in redis("XRANGE", DLQ, "-", "+")
+                if fields[0] == "metadata"]
+    record, = [item for item in metadata if item["source_entry_id"] == entry_id]
+    assert record["event_id"] == fetch_outbox_event(review_id)["event_id"]
+    assert record["reason_code"] == "transient_handler_error"
+    assert record["attempt_count"] == 2
+    assert "payload" not in record
+    assert redis("XPENDING", SUBMITTED, GROUP)[0] == 0
+
+
+def test_ai_relay_preserves_event_uuid_after_redis_failure(account, catalog):
+    command("--profile", "moderation", "stop", "ai-relay")
+    try:
+        review_id = submit(account, catalog, "Excellent room")
+        table = f"FROM ai.outbox WHERE aggregate_id='{review_id}'"
+        event_id = wait_for(lambda: sql(f"SELECT id {table}"), bool, "AI outbox did not commit")
+
+        assert probe("relay_drop") == {"redis_unavailable": True}
+        assert sql(f"SELECT id || ':' || (published_at IS NULL)::int {table}") == f"{event_id}:1"
+        assert moderation_status(review_id) == "pending"
+
+        assert probe("relay_recover") == {"scanned": 1}
+        assert sql(f"SELECT id || ':' || (published_at IS NOT NULL)::int {table}") == f"{event_id}:1"
+        wait_for(lambda: moderation_status(review_id), lambda value: value == "approved",
+                 "Review consumer did not apply the recovered event")
+        assert_one_result(review_id)
+    finally:
+        command("--profile", "moderation", "start", "ai-relay")

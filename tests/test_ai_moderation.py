@@ -23,7 +23,10 @@ except ModuleNotFoundError:
 
 from app.adapters.gemini_moderation_fake import FakeModerationGeminiAdapter  # noqa: E402
 from app.moderation_ports import (  # noqa: E402
+    AIProviderRateLimitError,
     AIProviderResponseError,
+    AIProviderTimeoutError,
+    AIProviderUnavailableError,
 )
 from app.services.moderation_service import (  # noqa: E402
     ModerationEventValidationError,
@@ -59,6 +62,18 @@ def test_fake_adapter_moderation_policies_and_schema():
         validator.validate(result)
         assert result["sentiment"] == expected_sentiment
         assert result["moderation_status"] == expected_status
+
+
+def test_fake_adapter_error_simulations():
+    for mode, exc_type in (
+        ("timeout", AIProviderTimeoutError),
+        ("rate_limit", AIProviderRateLimitError),
+        ("unavailable", AIProviderUnavailableError),
+        ("bad_response", AIProviderResponseError),
+    ):
+        adapter = FakeModerationGeminiAdapter(simulate_error=mode)
+        with pytest.raises(exc_type):
+            adapter.moderate_review("Phòng sạch", 5)
 
 
 def test_moderate_review_event_matches_contract_and_is_deterministic():

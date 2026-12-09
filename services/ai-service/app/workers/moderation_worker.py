@@ -7,7 +7,7 @@ from shared.redis_streams import InvalidEventError, validate_event
 from shared.stream_reliability import PermanentEventError, TransientEventError
 
 from ..moderation_ports import AIProviderError
-from ..services.moderation_service import moderate_review_event
+from ..services.moderation_service import ModerationEventValidationError, moderate_review_event
 
 
 class ModerationHandler:
@@ -47,7 +47,7 @@ class ModerationHandler:
                 validate_event(moderated)
             except AIProviderError as error:
                 raise TransientEventError("Moderation provider failed") from error
-            except InvalidEventError as error:
+            except (InvalidEventError, ModerationEventValidationError) as error:
                 raise PermanentEventError("Invalid moderation envelope") from error
 
             payload = moderated["payload"]

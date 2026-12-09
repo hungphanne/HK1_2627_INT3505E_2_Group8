@@ -6,9 +6,14 @@ import sys
 from redis.exceptions import ConnectionError
 
 from app.adapters.gemini_moderation_fake import FakeModerationGeminiAdapter
+from app.models import MODELS
 from shared.config import environment
 from shared.database import Database
-from shared.redis_streams import REVIEW_SUBMITTED_STREAM, RedisSettings, create_redis_client, initialize_consumer_groups
+from shared.outbox_relay import OutboxRelay, RelaySettings
+from shared.redis_streams import (
+    REVIEW_MODERATED_STREAM, REVIEW_SUBMITTED_STREAM, RedisSettings, RedisUnavailableError,
+    create_redis_client, initialize_consumer_groups,
+)
 from shared.stream_reliability import ReliabilitySettings
 from worker import build_consumer
 
@@ -21,30 +26,48 @@ class CountingAdapter(FakeModerationGeminiAdapter):
         return super().moderate_review(content, rating)
 
 
-def fail_ack(*args, **kwargs):
-    raise ConnectionError("Test fault before XACK")
+def redis_drop(*args, **kwargs):
+    raise ConnectionError("Test Redis network fault")
+
+
+def relay_once(db, client, fail):
+    relay = OutboxRelay(
+        db.session, db.orm["Outbox"], client, producer="ai-service",
+        stream=REVIEW_MODERATED_STREAM, settings=RelaySettings(),
+    )
+    if fail:
+        client.xadd = redis_drop
+        try:
+            relay.poll_once()
+        except RedisUnavailableError:
+            return {"redis_unavailable": True}
+        raise AssertionError("Expected relay to report the Redis failure")
+    return {"scanned": relay.poll_once()}
 
 
 def main(mode, entry_id=None):
-    db = Database(environment()["DATABASE_URL"], "ai", {
-        "Outbox": "outbox", "ProcessedEvent": "processed_events", "StreamRetry": "stream_retry",
-    })
+    db = Database(environment()["DATABASE_URL"], "ai", MODELS)
     settings = RedisSettings.from_env()
-    adapter = CountingAdapter("timeout" if mode == "retry" else None)
-    policy = replace(ReliabilitySettings.from_env(settings), retry_delays=(1, 1, 1, 1))
+    terminal = mode in ("terminal_retry", "terminal_recover")
+    adapter = CountingAdapter("timeout" if terminal or mode == "retry" else None)
+    policy = replace(ReliabilitySettings.from_env(settings),
+                     max_attempts=2 if terminal else 5, retry_delays=(1, 1, 1, 1))
 
     try:
         with create_redis_client(settings, decode_responses=False) as client:
+            if mode in ("relay_drop", "relay_recover"):
+                print(json.dumps(relay_once(db, client, fail=mode == "relay_drop")))
+                return
             initialize_consumer_groups(client, stream=REVIEW_SUBMITTED_STREAM)
             worker = build_consumer(db, client, settings, adapter, policy)
             if mode == "lose_ack":
-                client.xack = fail_ack
+                client.xack = redis_drop
             if mode == "recover" and entry_id:
                 # Age the pending delivery deterministically so production XAUTOCLAIM picks it up.
                 client.xclaim(worker.stream, worker.group, worker.consumer_name, 0, [entry_id],
                               idle=policy.reclaim_idle_ms + 1, justid=True)
                 count = worker.recover_once()
-            elif mode == "recover":
+            elif mode in ("recover", "terminal_recover"):
                 count = worker.recover_once()
             else:
                 count = worker.consume_once()
