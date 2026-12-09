@@ -9,11 +9,12 @@
 ## 1. Phạm vi triển khai và file dùng chung cần đồng review
 
 ### 1.1. File thuộc phạm vi WP4
-- `services/ai-service/app/geo.py` — hàm tính khoảng cách Haversine (có chặn lỗi làm tròn dấu phẩy động) và định dạng diễn giải khoảng cách tiếng Việt xác định.
+- `services/ai-service/app/geo.py` — hàm tính khoảng cách Haversine (có chặn lỗi làm tròn dấu phẩy động), chuẩn hóa timeout hữu hạn/dương (`validate_timeout_seconds` chặn `NaN`, `Infinity`, `-Infinity`, `<= 0`, `bool`) và định dạng diễn giải khoảng cách tiếng Việt xác định.
 - `services/ai-service/app/adapters/places_seed.py` — `SeedPlacesProvider` đọc từ nguồn seed canonical, lọc theo bán kính/category, kiểm tra tọa độ và chống trùng `provider_id`.
-- `services/ai-service/app/adapters/places_osm.py` — `OsmPlacesProvider` gọi Overpass API (`node["name"]`), phân loại `food|transport|entertainment`, ánh xạ lỗi HTTP `429`/`504`/`5xx`, `socket.timeout`, `URLError`, `HTTPException`, `OSError` và JSON lỗi sang `PlacesProviderError` để kích hoạt fallback.
-- `services/ai-service/app/services/nearby_service.py` — điều phối lấy tọa độ từ `Hotel Service`, kiểm tra geo/category/radius/dedupe ở tầng service, xử lý fallback sang seed khi live lỗi/timeout/quota (không fallback khi live trả danh sách rỗng hợp lệ), và cơ chế `rank_and_explain_places` tuân thủ `FR-PLACE-04`.
-- `tests/test_ai_nearby.py` — bộ kiểm thử unit, adapter OSM, `HttpHotelClient`, `FR-PLACE-04`/`T-AI-12`, HTTP API (`200`/`400`/`404`/`429`/`503`/fallback) và đối chiếu schema OpenAPI.
+- `services/ai-service/app/adapters/places_osm.py` — `OsmPlacesProvider` gọi Overpass API (`node["name"]`), validate timeout hữu hạn/dương, phân loại `food|transport|entertainment`, ánh xạ lỗi HTTP `429`/`504`/`5xx`, `socket.timeout`, `URLError`, `HTTPException`, `OSError` và JSON lỗi sang `PlacesProviderError` để kích hoạt fallback.
+- `services/ai-service/app/adapters/places_explainer_fake.py` & `services/ai-service/app/adapters/places_explainer_live.py` + `services/ai-service/app/prompts/nearby-explain-system-prompt.txt` — AI explainer mặc định cho `FR-PLACE-04` (`AI_PROVIDER=fake` chạy `FakePlacesExplainer` deterministic không cần API key; `AI_PROVIDER=gemini` chạy `LivePlacesExplainer` qua Gemini REST API với timeout hữu hạn/dương và prompt chống suy diễn).
+- `services/ai-service/app/services/nearby_service.py` — điều phối lấy tọa độ từ `Hotel Service`, kiểm tra geo/category/radius/dedupe ở tầng service, xử lý fallback sang seed khi live lỗi/timeout/quota (không fallback khi live trả danh sách rỗng hợp lệ), cơ chế `rank_and_explain_places` và bộ lọc `verify_grounded_explanation` bảo đảm lời giải thích không chứa thông tin chưa được xác minh từ dữ liệu nguồn.
+- `tests/test_ai_nearby.py` & `tests/nearby-requirements.txt` — bộ kiểm thử unit, adapter OSM, AI explainer fake/live, chặn thông tin chưa xác minh, kiểm tra timeout `NaN`/`Infinity`, `HttpHotelClient`, HTTP API (`200`/`400`/`404`/`429`/`503`/fallback) và đối chiếu schema OpenAPI.
 - `scripts/demo_nearby_replay.py` — script tái lập demo offline bằng seed, fallback lỗi/timeout/quota và thử nghiệm OSM live có lọc log (không lộ secret).
 - `docs/contracts/examples/nearby-places-*.json` — 5 file ví dụ JSON đã được kiểm chứng khớp schema `NearbyResponse` và `Problem` trong `openapi-public.yaml`.
 - `README.md`, `docs/week14/nearby-demo-runbook.md`, `docs/week14/wp4-nearby-decision-seed-parity.md`.
@@ -22,33 +23,39 @@
 | File | Thay đổi trong nhánh WP4 (`feat/ai-nearby-wp4`) | Owner đồng review |
 | --- | --- | --- |
 | `.dockerignore` | Cho phép `!docs/data-design/places_seed.json` vào build context để `ai-service` đóng gói nguồn seed canonical | WP1 |
+| `.github/workflows/ci.yml` | Cài `tests/nearby-requirements.txt` và chạy `python -B -m pytest -q -rA tests/test_ai_nearby.py` trực tiếp trong job `verify` | WP1 |
 | `services/ai-service/Dockerfile` | Thêm `COPY docs/data-design/places_seed.json ./app/data/places_seed.json` (tương tự cách `review-service/Dockerfile` đóng gói schema sự kiện) | WP3 + WP1 |
-| `services/ai-service/app/api/routes.py` | Triển khai `get_nearby_places`, cố định fallback khi `PLACES_PROVIDER=seed` không tự fallback lặp, hỗ trợ `places_explainer` tuỳ chọn | WP3 |
+| `services/ai-service/app/api/routes.py` | Triển khai `get_nearby_places`, tích hợp AI explainer mặc định (`_get_places_explainer` theo `AI_PROVIDER=fake\|gemini`), validate timeout hữu hạn/dương (`NaN`/`Infinity`/`<=0`), cố định fallback khi `PLACES_PROVIDER=seed` không tự fallback lặp | WP3 |
 | `services/ai-service/app/ports.py` | Khai báo exception & protocol `PlacesProvider`, `PlacesExplainer`, `HotelCatalogClient.get_hotel` | WP3 |
-| `services/ai-service/app/adapters/__init__.py` | Export `OsmPlacesProvider`, `SeedPlacesProvider` | WP3 |
-| `services/ai-service/app/services/__init__.py` | Export `get_nearby_places_for_hotel`, `rank_and_explain_places` | WP3 |
-| `services/ai-service/app/clients/hotel_client.py` | Bổ sung `get_hotel(hotel_id)` ánh xạ `404 NOT_FOUND` và `503 DEPENDENCY_UNAVAILABLE` | WP3 |
-| `.env.example` & `compose.yaml` | Biến `HOTEL_SERVICE_URL`, `PLACES_PROVIDER`, `PLACES_TIMEOUT_SECONDS`, `PLACES_SEED_PATH` | WP3 + WP1 |
+| `services/ai-service/app/adapters/__init__.py` | Export `FakePlacesExplainer`, `LivePlacesExplainer`, `OsmPlacesProvider`, `SeedPlacesProvider` | WP3 |
+| `services/ai-service/app/services/__init__.py` | Export `get_nearby_places_for_hotel`, `rank_and_explain_places`, `verify_grounded_explanation` | WP3 |
+| `services/ai-service/app/clients/hotel_client.py` | Bổ sung `get_hotel(hotel_id)` ánh xạ `404 NOT_FOUND` và `503 DEPENDENCY_UNAVAILABLE`, validate timeout hữu hạn/dương | WP3 |
+| `.env.example`, `compose.yaml`, `scripts/init_local_env.py` | Đồng bộ sẵn biến AI (`AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_REQUEST_TIMEOUT_SECONDS`) khớp WP3 và biến Nearby (`HOTEL_SERVICE_URL`, `PLACES_PROVIDER`, `PLACES_TIMEOUT_SECONDS`, `PLACES_SEED_PATH`) | WP3 + WP1 |
 | `tests/smoke.py` | Cập nhật kỳ vọng `GET /api/v1/hotels/{id}/nearby-places` từ `501` → `200` | WP3 + WP1 |
 
 ---
 
-## 2. Kế hoạch rebase sau WP3 (`feat/ai-search`) và xử lý 8 conflict đã phát hiện
+## 2. Kế hoạch đồng bộ với AI Search (PR #14) và Redis Infrastructure (PR #16)
 
-Tại thời điểm lập tài liệu, `origin/project` vẫn ở `837095b` và `origin/feat/ai-search` (`a209e58`) chưa được merge vào `project`. Dry-run `git merge-tree --write-tree --name-only origin/feat/ai-search origin/feat/ai-nearby` xác nhận đúng **8 file xung đột**; sau khi WP3 merge vào `project`, nhánh `feat/ai-nearby` sẽ được rebase/cập nhật trên tip `project` đã chứa Search theo quy tắc xử lý từng file dưới đây:
+Tại thời điểm cập nhật (`09/12/2026`), `origin/project` vẫn ở `837095b`; **PR #15** (`feat/ai-nearby`) đã được đóng để lấy **PR #18** (`feat/ai-nearby-wp4`) làm PR Nearby chính thức; còn **PR #14** (`feat/ai-search`) và **PR #16** (`feat/week14-redis-integration`) đang ở trạng thái Open (chưa merge vào `project`). Nhánh `feat/ai-nearby-wp4` đã **đồng bộ trước** bộ biến `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_REQUEST_TIMEOUT_SECONDS` và `scripts/init_local_env.py` khớp WP3, đồng thời tách adapter Nearby explainer sang các file riêng (`places_explainer_fake.py`, `places_explainer_live.py`) để không xung đột với `gemini_fake.py`/`gemini_live.py` (#14) và `gemini_moderation_*.py` (#17).
 
-| # | File xung đột | Cách hợp nhất dự kiến (WP3 Review) |
-| --- | --- | --- |
-| 1 | `.env.example` | Giữ đủ biến Search (`AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_REQUEST_TIMEOUT_SECONDS`, `HOTEL_SERVICE_URL`) + biến Nearby (`PLACES_PROVIDER=seed`, `PLACES_TIMEOUT_SECONDS=5`), không lặp `HOTEL_SERVICE_URL`. |
-| 2 | `compose.yaml` | Trong `services.ai-service.environment`, giữ đủ cả 5 biến Search của WP3 và 3 biến Nearby (`PLACES_PROVIDER`, `PLACES_TIMEOUT_SECONDS`, `PLACES_SEED_PATH`); không lặp `HOTEL_SERVICE_URL`. |
-| 3 | `services/ai-service/app/adapters/__init__.py` | Export hợp nhất cả `FakeGeminiAdapter`, `LiveGeminiAdapter`, `OsmPlacesProvider`, `SeedPlacesProvider`. |
-| 4 | `services/ai-service/app/api/routes.py` | Giữ cả hai handler `search_hotels_natural_language` (WP3) và `get_nearby_places` (WP4) trong cùng `OPERATIONS`; dùng chung `_get_hotel_client()`. |
-| 5 | `services/ai-service/app/clients/hotel_client.py` | Giữ bản `HttpHotelClient` có đủ cả 3 method: `get_hotel`, `list_hotels`, `list_hotel_rooms`. |
-| 6 | `services/ai-service/app/ports.py` | Giữ toàn bộ exception/protocol AI của WP3 + Places (`PlacesProvider*`, `PlacesProvider`, `PlacesExplainer`) và `HotelCatalogClient` đủ 3 method. |
-| 7 | `services/ai-service/app/services/__init__.py` | Export hợp nhất `search_rooms_natural_language`, `validate_and_normalize_filters`, `get_nearby_places_for_hotel`, `rank_and_explain_places`. |
-| 8 | `tests/smoke.py` | Giữ cả hai kỳ vọng đã triển khai: `("POST", "/api/v1/ai/searches", 400)` và `("GET", hotel + "/nearby-places", 200)`. |
+Ngay khi PR #16 và PR #14 được merge vào `project`, nhánh `feat/ai-nearby-wp4` sẽ được rebase lên tip `project` theo bảng hợp nhất dưới đây:
 
-Sau khi rebase trên tip đã có Search, bắt buộc chạy lại toàn bộ `pytest tests/test_ai_search.py tests/test_ai_nearby.py`, `validate_contracts.py` và `tests/smoke.py` trên stack Docker Compose sạch.
+| # | File cần đồng bộ | Nguồn liên quan | Cách hợp nhất dự kiến |
+| --- | --- | --- | --- |
+| 1 | `.env.example` | PR #14 + PR #16 | Giữ đủ biến Redis Streams (#16), biến AI Search (#14 — đã đồng bộ tên/mặc định) và biến Nearby (`PLACES_PROVIDER=seed`, `PLACES_TIMEOUT_SECONDS=5`). |
+| 2 | `compose.yaml` | PR #14 + PR #16 | Giữ cấu hình Redis persistence/relay (#16) và giữ đủ cả biến AI + Nearby trong `services.ai-service.environment` không lặp `HOTEL_SERVICE_URL`. |
+| 3 | `.dockerignore` | PR #16 | Giữ cả migration `004`/`005` + `!docs/contracts/events/*.schema.json` (#16) và `!docs/data-design/places_seed.json` (WP4). |
+| 4 | `.github/workflows/ci.yml` | PR #16 | Giữ toàn bộ matrix Redis messaging (#16) và bước chạy `pytest -q -rA tests/test_ai_nearby.py` (WP4) trong job `verify`. |
+| 5 | `services/ai-service/Dockerfile` | PR #16 + PR #17 | Giữ COPY event schemas/worker (nếu cần) cùng `COPY docs/data-design/places_seed.json ./app/data/places_seed.json`. |
+| 6 | `services/ai-service/app/adapters/__init__.py` | PR #14 | Export hợp nhất `FakeGeminiAdapter`, `LiveGeminiAdapter`, `FakePlacesExplainer`, `LivePlacesExplainer`, `OsmPlacesProvider`, `SeedPlacesProvider`. |
+| 7 | `services/ai-service/app/api/routes.py` | PR #14 | Giữ cả `search_hotels_natural_language` (#14) và `get_nearby_places` (#18) trong `OPERATIONS`; dùng chung `_get_hotel_client()`. |
+| 8 | `services/ai-service/app/clients/hotel_client.py` | PR #14 | Giữ bản `HttpHotelClient` đủ 3 method (`get_hotel`, `list_hotels`, `list_hotel_rooms`) kèm `validate_timeout_seconds`. |
+| 9 | `services/ai-service/app/ports.py` | PR #14 | Giữ toàn bộ exception/protocol AI (#14) + Places (`PlacesProvider*`, `PlacesProvider`, `PlacesExplainer`) và `HotelCatalogClient` đủ 3 method. |
+| 10 | `services/ai-service/app/services/__init__.py` | PR #14 | Export hợp nhất Search + Nearby (`get_nearby_places_for_hotel`, `rank_and_explain_places`, `verify_grounded_explanation`). |
+| 11 | `tests/smoke.py` | PR #14 + PR #16 | Giữ migration ledger mới của Redis (#16) cùng cả hai kỳ vọng AI: `("POST", "/api/v1/ai/searches", 400)` và `("GET", hotel + "/nearby-places", 200)`. |
+
+Sau khi rebase lên tip đã có #16 và #14, bắt buộc chạy lại toàn bộ CI (`validate_contracts.py`, `test_ai_search.py`, `test_ai_nearby.py`, `test_core_api.py`, Redis suites và `tests/smoke.py`).
 
 ---
 
@@ -98,17 +105,22 @@ Sau khi rebase trên tip đã có Search, bắt buộc chạy lại toàn bộ `
 ## 5. Chứng minh xếp hạng và diễn giải phù hợp `FR-PLACE-04` và `T-AI-12`
 
 Theo `docs/02-SRS.md` (`FR-PLACE-04`) và `docs/06-AI-Service-Specification.md` (§5.2 bước 5, `T-AI-12`):
-- **Tầng xác định mặc định (không cần LLM):**
-  1. `nearby_service._normalize_and_rank_candidates` lọc lại khoảng cách Haversine `<= radius_m` và đúng `category`, khử trùng `provider_id`, sắp xếp xác định theo `(distance_m, provider_id)` (gần nhất trước, tie-break ổn định bằng `provider_id`).
-  2. `format_distance_explanation(distance_m, address)` tạo diễn giải tiếng Việt chỉ dựa trên hai dữ kiện có thật từ tọa độ khách sạn và đầu ra provider (`khoảng cách` và `địa chỉ` nếu có), tuyệt đối không suy diễn đánh giá, giờ mở cửa hay đặc sản không có trong dữ liệu nguồn.
-- **Tầng xếp hạng/diễn giải có AI tùy chọn (`rank_and_explain_places`):**
-  1. Nhận `explainer: PlacesExplainer | None` (tương thích cấu trúc với `GeminiAdapter.explain_places` trong spec §6.1).
-  2. **Whitelist `provider_id`:** Mọi `provider_id` không nằm trong tập đầu ra của provider đều bị loại bỏ và ghi log `places_explainer_dropped_unknown_ids` → đảm bảo bất biến `output_ids ⊆ provider_ids` (0 địa điểm bịa).
-  3. **Bất biến trường dữ liệu provider:** Các trường `provider_id`, `name`, `category`, `latitude`, `longitude`, `address`, `source`, `is_fallback` luôn được sao chép từ bản ghi gốc của provider; explainer không thể chỉnh sửa tọa độ, tên hay nguồn.
+- **Tích hợp AI explainer vào stack mặc định (`routes._get_places_explainer`):**
+  1. Stack mặc định (`AI_PROVIDER=fake`) luôn chạy `FakePlacesExplainer` thông qua `rank_and_explain_places` trên mọi request `GET /api/v1/hotels/{hotel_id}/nearby-places` (không còn bỏ trống `explainer=None`).
+  2. Khi cấu hình `AI_PROVIDER=gemini` cùng `GEMINI_API_KEY` và `AI_REQUEST_TIMEOUT_SECONDS` hợp lệ, hệ thống chạy `LivePlacesExplainer` với system prompt chống suy diễn (`services/ai-service/app/prompts/nearby-explain-system-prompt.txt`); nếu thiếu key, timeout sai (`NaN`/`Infinity`/`<=0`) hoặc Gemini lỗi, hệ thống ghi log và tự hạ cấp an toàn về `FakePlacesExplainer` / thứ tự khoảng cách từ provider.
+- **Tầng xác minh chống bịa địa điểm & chặn thông tin chưa xác minh (`rank_and_explain_places` + `verify_grounded_explanation`):**
+  1. **Whitelist `provider_id`:** Mọi `provider_id` không nằm trong tập đầu ra của provider đều bị loại bỏ và ghi log `places_explainer_dropped_unknown_ids` → đảm bảo bất biến `output_ids ⊆ provider_ids` (0 địa điểm bịa).
+  2. **Bất biến trường dữ liệu provider:** Các trường `provider_id`, `name`, `category`, `latitude`, `longitude`, `address`, `source`, `is_fallback` luôn được sao chép từ bản ghi gốc của provider; explainer không thể chỉnh sửa tọa độ, tên hay nguồn.
+  3. **Chặn thông tin chưa được xác minh từ dữ liệu nguồn (`verify_grounded_explanation`):** Sau khi loại bỏ các chuỗi đã xác minh của bản ghi nguồn (`name`, `address` nếu có, và khoảng cách Haversine đo được), mọi lời giải thích chứa số liệu không có trong nguồn (số sao, giá tiền, giờ mở cửa `24/7`, khoảng cách sai), khẳng định chưa kiểm chứng (đánh giá, nổi tiếng, đặc sản, thực đơn, wifi, đỗ xe, giờ mở cửa), URL/markdown hoặc địa chỉ bịa khi provider không có `address` đều bị từ chối (ghi log `places_explainer_rejected_unverified_explanation`) và thay thế bằng lời giải thích chuẩn hóa chỉ từ `(category, distance_m, address)`.
   4. **An toàn khi AI lỗi hoặc trả định dạng sai:** Nếu explainer timeout/lỗi hoặc bịa toàn bộ ID, service giữ nguyên danh sách đã xếp hạng theo khoảng cách từ provider, không làm lỗi API Nearby.
 - **Kiểm chứng tự động trong `tests/test_ai_nearby.py`:**
+  - `test_http_api_default_stack_runs_ai_explainer_automatically`
   - `test_fr_place_04_explainer_ranks_and_explains_within_provider_whitelist`
   - `test_fr_place_04_t_ai_12_drops_hallucinated_ids_and_blocks_field_tampering`
+  - `test_fr_place_04_rejects_unverified_claims_in_explanations`
+  - `test_fr_place_04_blocks_invented_address_when_provider_has_no_address`
+  - `test_provider_unverified_raw_explanation_is_replaced_with_grounded_explanation`
+  - `test_fake_places_explainer_ranks_and_handles_simulated_errors` & `test_live_places_explainer_parses_gemini_json_and_maps_errors`
   - `test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidates`
 
 ---
@@ -145,20 +157,20 @@ Không chỉnh sửa trực tiếp `openapi-public.yaml`, `openapi-internal.yaml
 | DEC-06 / AI-D04 | Chọn Live Places provider chính thức | OSM Overpass API + Seed fallback bắt buộc | Lead (TV1) & TV5 | Chờ xác nhận |
 | WP4-SEED | Chọn `docs/data-design/places_seed.json` là file canonical duy nhất và COPY trong `services/ai-service/Dockerfile` | Áp dụng trong nhánh `feat/ai-nearby` | Lead (TV1), TV3, TV5 | Chờ xác nhận |
 | WP4-OAS | Bổ sung `minimum/maximum` tọa độ `NearbyPlace` và multi-examples vào `openapi-public.yaml` | Đã chuẩn bị ví dụ hợp lệ ở `docs/contracts/examples/nearby-places-*.json`, chưa sửa YAML gốc | TV3 (contract owner) | Chờ xác nhận |
-| WP4-REBASE | Thứ tự ghép `feat/ai-search` trước, sau đó rebase `feat/ai-nearby` xử lý 8 conflict | Giữ sạch nhánh `feat/ai-nearby`, rebase ngay sau khi WP3 merge `project` | Lead (TV1) & WP3 (TV5) | Chờ WP3 merge |
+| WP4-REBASE | Đồng bộ PR #18 với Redis Infrastructure (PR #16) và AI Search (PR #14) | PR #15 đã đóng để lấy #18 làm PR Nearby chính thức; rebase ngay sau khi #16 và #14 merge vào `project` | Lead (TV1), WP1 & WP3 (TV5) | Chờ #16 và #14 merge |
 
 ---
 
 ## 8. Kết quả kiểm thử & bằng chứng thực tế (PASS / FAIL / SKIP)
 
-Môi trường thực thi: Windows, Python `3.14.7` (`.venv` cài `tests/phase2-requirements.txt` + `Flask 3.1.3`), ngày `08/12/2026`. Base SHA trước chỉnh sửa trên nhánh `feat/ai-nearby`: `ceaf1d8`.
+Môi trường thực thi local: Windows, Python `3.14.7` (`.venv` cài `tests/nearby-requirements.txt`), cập nhật ngày `09/12/2026`. Base SHA trước chỉnh sửa WP4: `ceaf1d8`; CI trước trên PR #18 (`7e66057`): **PASS** (`1m 44s`).
 
 | Hạng mục kiểm thử | Lệnh thực thi | Kết quả | Bằng chứng đã lọc |
 | --- | --- | --- | --- |
-| Pytest Nearby (unit, seed canonical, OSM mock, `HttpHotelClient`, `FR-PLACE-04`/`T-AI-12`, HTTP `200`/`400`/`404`/`429`/`503`/fallback, OpenAPI examples) | `.\.venv\Scripts\python.exe -B -m pytest -q -rA tests/test_ai_nearby.py` | **PASS** (52 passed) | `docs/week14/evidence/pytest-nearby.txt` |
+| Pytest Nearby (unit, seed canonical, OSM mock, AI explainer fake/live, grounding guard chống thông tin chưa xác minh, timeout `NaN`/`Infinity`, `HttpHotelClient`, HTTP `200`/`400`/`404`/`429`/`503`/fallback, OpenAPI examples) | `.\.venv\Scripts\python.exe -B -m pytest -q -rA tests/test_ai_nearby.py` | **PASS** (101 passed) | `docs/week14/evidence/pytest-nearby.txt` |
 | Kiểm tra tĩnh hợp đồng OpenAPI & Event schemas | `.\.venv\Scripts\python.exe -B docs/contracts/validate_contracts.py` | **PASS** (15 public ops, 2 internal ops, 4 event schemas, 4 event examples) | `docs/week14/evidence/contracts.txt` |
-| Replay offline bắt buộc bằng Seed + API `200`/`400`/`404` | `.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode seed` | **PASS** (6/6 kịch bản, `source=seed`, `is_fallback=true`, `Problem+JSON` chuẩn) | `docs/week14/evidence/api-seed-replay.txt` |
+| Replay offline bắt buộc bằng Seed + API `200`/`400`/`404` (có `FakePlacesExplainer` mặc định) | `.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode seed` | **PASS** (6/6 kịch bản, `source=seed`, `is_fallback=true`, `Problem+JSON` chuẩn) | `docs/week14/evidence/api-seed-replay.txt` |
 | Mô phỏng Fallback lỗi live (`Timeout` & `429 Quota`) | `.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode fallback` | **PASS** (2/2 kịch bản hạ cấp về `seed`, có log `places_provider_fallback`) | `docs/week14/evidence/api-fallback.txt` |
-| Thử nghiệm OSM Overpass live thật (`overpass-api.de`) | `.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode osm --osm-timeout 18` | **FALLBACK PASS / LIVE BLOCKED** (`overpass-api.de` quá tải HTTP 502 / timeout tại thời điểm đo → tự động fallback về `seed` trả `200`, `source=seed`, `is_fallback=true`; nhánh live `source=osm, is_fallback=false` đã được chứng minh qua mock Overpass trong pytest và cần chạy lại khi Overpass ổn định) | `docs/week14/evidence/osm-live-probe.txt` |
-| Docker Compose + `tests/smoke.py` + test sau rebase Search | `docker compose ... up --build` & `python -B tests/smoke.py` | **SKIP** (máy hiện tại không cài `docker`; đồng thời chờ WP3 `feat/ai-search` merge vào `project` để rebase và chạy smoke tích hợp trên CI / máy có Docker) | Chạy trên CI / máy có Docker sau khi rebase |
+| Thử nghiệm OSM Overpass live thật (`overpass-api.de`) | `.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode osm --osm-timeout 18` | **FALLBACK PASS / LIVE BLOCKED** (`overpass-api.de` quá tải HTTP 502 / timeout tại thời điểm đo → tự động fallback về `seed` trả `200`, `source=seed`, `is_fallback=true`; nhánh live `source=osm, is_fallback=false` đã chứng minh qua mock Overpass trong pytest) | `docs/week14/evidence/osm-live-probe.txt` |
+| Docker Compose + `tests/smoke.py` + `test_core_api.py` + `test_ai_nearby.py` trên CI | GitHub Actions `HotelGenie infrastructure / verify` (`.github/workflows/ci.yml`) | **PASS trên PR #18 (`7e66057`, `1m 44s`)** · Local **SKIP** (không có `docker`); CI mới đã bổ sung `pytest tests/test_ai_nearby.py` và sẽ chạy lại trên commit mới | GitHub Actions PR #18 |
 

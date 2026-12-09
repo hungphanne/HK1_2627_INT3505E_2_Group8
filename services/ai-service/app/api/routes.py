@@ -6,9 +6,17 @@ from flask import current_app, jsonify
 from shared.http import problem
 from shared.validation import query_args, query_int, resource_id
 
-from ..adapters import OsmPlacesProvider, SeedPlacesProvider
+from ..adapters import (
+    FakePlacesExplainer,
+    LivePlacesExplainer,
+    OsmPlacesProvider,
+    SeedPlacesProvider,
+)
 from ..clients import HttpHotelClient
+from ..geo import validate_timeout_seconds
 from ..ports import (
+    AIProviderError,
+    AIProviderUnavailableError,
     PlacesProviderError,
     PlacesProviderRateLimitError,
     PlacesProviderUnavailableError,
@@ -34,13 +42,16 @@ def _get_places_provider(fallback):
         return injected
 
     provider = str(current_app.config.get("PLACES_PROVIDER") or os.getenv("PLACES_PROVIDER", "seed")).strip().lower()
-    raw_timeout = current_app.config.get("PLACES_TIMEOUT_SECONDS") or os.getenv("PLACES_TIMEOUT_SECONDS", "5")
-    try:
-        timeout = float(raw_timeout)
-    except (TypeError, ValueError):
-        raise PlacesProviderUnavailableError("PLACES_TIMEOUT_SECONDS must be a positive number") from None
-    if timeout <= 0:
-        raise PlacesProviderUnavailableError("PLACES_TIMEOUT_SECONDS must be positive")
+    raw_timeout = (
+        current_app.config["PLACES_TIMEOUT_SECONDS"]
+        if "PLACES_TIMEOUT_SECONDS" in current_app.config
+        else os.getenv("PLACES_TIMEOUT_SECONDS", "5")
+    )
+    timeout = validate_timeout_seconds(
+        raw_timeout,
+        name="PLACES_TIMEOUT_SECONDS",
+        error_cls=PlacesProviderUnavailableError,
+    )
 
     if provider == "seed":
         return fallback if fallback is not None else _get_seed_places_provider()
@@ -49,6 +60,54 @@ def _get_places_provider(fallback):
     if provider == "google":
         raise PlacesProviderUnavailableError("Google Places provider is not configured")
     raise PlacesProviderUnavailableError(f"Unsupported PLACES_PROVIDER: {provider}")
+
+
+def _get_places_explainer():
+    if "places_explainer" in current_app.extensions:
+        return current_app.extensions["places_explainer"]
+
+    provider = str(current_app.config.get("AI_PROVIDER") or os.getenv("AI_PROVIDER", "fake")).strip().lower()
+    if provider == "fake":
+        return FakePlacesExplainer()
+    if provider == "gemini":
+        api_key = str(current_app.config.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY", "")).strip()
+        model = str(
+            current_app.config.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+        ).strip()
+        raw_timeout = (
+            current_app.config["AI_REQUEST_TIMEOUT_SECONDS"]
+            if "AI_REQUEST_TIMEOUT_SECONDS" in current_app.config
+            else os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "10")
+        )
+        try:
+            if not api_key:
+                raise AIProviderUnavailableError("GEMINI_API_KEY is not configured")
+            timeout = validate_timeout_seconds(
+                raw_timeout,
+                name="AI_REQUEST_TIMEOUT_SECONDS",
+                error_cls=AIProviderUnavailableError,
+            )
+            return LivePlacesExplainer(api_key=api_key, model=model, timeout_seconds=timeout)
+        except AIProviderError as exc:
+            current_app.logger.warning(
+                json.dumps(
+                    {
+                        "event": "places_explainer_init_fallback",
+                        "error_type": type(exc).__name__,
+                    }
+                )
+            )
+            return FakePlacesExplainer()
+
+    current_app.logger.warning(
+        json.dumps(
+            {
+                "event": "places_explainer_init_fallback",
+                "error_type": "UnsupportedAIProvider",
+            }
+        )
+    )
+    return FakePlacesExplainer()
 
 
 def get_nearby_places(hotel_id):
@@ -61,7 +120,7 @@ def get_nearby_places(hotel_id):
         fallback = current_app.extensions["places_fallback_provider"]
     else:
         fallback = _get_seed_places_provider()
-    explainer = current_app.extensions.get("places_explainer")
+    explainer = _get_places_explainer()
     try:
         try:
             primary = _get_places_provider(fallback)

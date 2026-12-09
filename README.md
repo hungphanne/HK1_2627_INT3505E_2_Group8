@@ -73,7 +73,7 @@ Yêu cầu: Python 3.12+, Docker Desktop (Linux containers) và Docker Compose v
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r tests/phase2-requirements.txt "Flask>=3.1,<4"
+.\.venv\Scripts\python.exe -m pip install -r tests/nearby-requirements.txt
 .\.venv\Scripts\python.exe -B docs/contracts/validate_contracts.py
 .\.venv\Scripts\python.exe -B -m pytest -q tests/test_ai_nearby.py
 # Replay offline bắt buộc bằng seed + mô phỏng fallback timeout/quota (không cần mạng)

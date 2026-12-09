@@ -13,12 +13,12 @@ Phù hợp khi xác minh logic Nearby, kiểm tra hợp đồng OpenAPI và ch�
 ```powershell
 # 1. Tạo môi trường ảo và cài gói kiểm thử
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r tests/phase2-requirements.txt "Flask>=3.1,<4"
+.\.venv\Scripts\python.exe -m pip install -r tests/nearby-requirements.txt
 
 # 2. Kiểm tra hợp đồng OpenAPI & Event schemas
 .\.venv\Scripts\python.exe -B docs/contracts/validate_contracts.py
 
-# 3. Chạy đầy đủ kiểm thử Nearby (unit, OSM mock, HTTP 200/400/404/429/503/fallback, FR-PLACE-04, contract parity)
+# 3. Chạy đầy đủ kiểm thử Nearby (unit, OSM mock, AI explainer & grounding guard, timeout NaN/Infinity, HTTP 200/400/404/429/503/fallback, contract parity)
 .\.venv\Scripts\python.exe -B -m pytest -q tests/test_ai_nearby.py
 
 # 4. Chạy kịch bản replay offline bằng seed + mô phỏng fallback timeout/429 (không cần mạng)

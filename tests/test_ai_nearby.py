@@ -31,12 +31,18 @@ except ModuleNotFoundError:
 from shared.http import configure_http, problem  # noqa: E402
 from shared.validation import InputError  # noqa: E402
 
+from app.adapters.places_explainer_fake import FakePlacesExplainer  # noqa: E402
+from app.adapters.places_explainer_live import LivePlacesExplainer  # noqa: E402
 from app.adapters.places_osm import OsmPlacesProvider  # noqa: E402
 from app.adapters.places_seed import SeedPlacesProvider  # noqa: E402
 from app.api.routes import OPERATIONS  # noqa: E402
 from app.clients.hotel_client import HttpHotelClient  # noqa: E402
+from app.geo import validate_timeout_seconds  # noqa: E402
 from app.ports import (  # noqa: E402
+    AIProviderRateLimitError,
+    AIProviderResponseError,
     AIProviderTimeoutError,
+    AIProviderUnavailableError,
     PlacesProviderRateLimitError,
     PlacesProviderResponseError,
     PlacesProviderTimeoutError,
@@ -45,6 +51,7 @@ from app.ports import (  # noqa: E402
 from app.services.nearby_service import (  # noqa: E402
     get_nearby_places_for_hotel,
     rank_and_explain_places,
+    verify_grounded_explanation,
 )
 
 
@@ -466,7 +473,7 @@ def test_live_provider_enforces_geo_category_radius_dedup_and_strips_extra_field
     assert "extra_raw_tag" not in result["data"][0]
     assert result["data"][0]["source"] == "osm"
     assert result["data"][0]["is_fallback"] is False
-    assert "Cách khách sạn khoảng" in result["data"][0]["explanation"]
+    assert "cách khách sạn khoảng" in result["data"][0]["explanation"].lower()
 
 
 # ---------------------------------------------------------------------------
@@ -482,11 +489,11 @@ def test_fr_place_04_explainer_ranks_and_explains_within_provider_whitelist():
             "items": [
                 {
                     "provider_id": "seed-dn-005",
-                    "explanation": "Khu ẩm thực địa phương cách khách sạn khoảng 1,3 km.",
+                    "explanation": "Chợ Cồn thuộc nhóm ăn uống, cách khách sạn khoảng 1,3 km tại 290 Hùng Vương, Hải Châu, Đà Nẵng.",
                 },
                 {
                     "provider_id": "seed-dn-004",
-                    "explanation": "Chợ truyền thống gần khách sạn (khoảng 720 m).",
+                    "explanation": "Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng).",
                 },
             ]
         }
@@ -503,7 +510,10 @@ def test_fr_place_04_explainer_ranks_and_explains_within_provider_whitelist():
     )
     validator.validate(result)
     assert [p["provider_id"] for p in result["data"]] == ["seed-dn-005", "seed-dn-004"]
-    assert result["data"][0]["explanation"] == "Khu ẩm thực địa phương cách khách sạn khoảng 1,3 km."
+    assert (
+        result["data"][0]["explanation"]
+        == "Chợ Cồn thuộc nhóm ăn uống, cách khách sạn khoảng 1,3 km tại 290 Hùng Vương, Hải Châu, Đà Nẵng."
+    )
     assert result["data"][0]["name"] == "Chợ Cồn"
     assert result["data"][0]["latitude"] == pytest.approx(16.0681)
     assert result["data"][0]["longitude"] == pytest.approx(108.2139)
@@ -601,7 +611,248 @@ def test_fr_place_04_explainer_failure_or_ungrounded_preserves_provider_candidat
     )
     validator.validate(result)
     assert [p["provider_id"] for p in result["data"]] == ["seed-dn-004", "seed-dn-005"]
-    assert all("Cách khách sạn khoảng" in p["explanation"] for p in result["data"])
+    assert all("cách khách sạn khoảng" in p["explanation"].lower() for p in result["data"])
+
+
+@pytest.mark.parametrize(
+    ("unverified_text", "expected_reason"),
+    [
+        ("Đánh giá 4.9 sao, cách khách sạn khoảng 720 m.", "unverified_number"),
+        ("Mở cửa 24/7, cách khách sạn khoảng 720 m.", "unverified_number"),
+        ("Giá từ 50000 đồng, cách khách sạn khoảng 720 m.", "unverified_number"),
+        ("Cách khách sạn khoảng 50 m (119 Trần Phú, Hải Châu, Đà Nẵng).", "missing_verified_distance"),
+        ("Địa điểm ăn uống nổi tiếng với nhiều đặc sản ngon, cách khách sạn khoảng 720 m.", "unverified_claim"),
+        ("Có wifi miễn phí và chỗ đỗ xe, cách khách sạn khoảng 720 m.", "unverified_claim"),
+        ("Mở cửa cả ngày, phục vụ nhiệt tình, cách khách sạn khoảng 720 m.", "unverified_claim"),
+        ("Xem thêm https://example.com, cách khách sạn khoảng 720 m.", "markup_or_link"),
+        ("Địa điểm **ăn uống** cách khách sạn khoảng 720 m.", "markup_or_link"),
+    ],
+)
+def test_fr_place_04_rejects_unverified_claims_in_explanations(unverified_text, expected_reason, caplog):
+    candidate = {
+        "provider_id": "seed-dn-004",
+        "name": "Chợ Hàn",
+        "category": "food",
+        "latitude": 16.0679,
+        "longitude": 108.2242,
+        "address": "119 Trần Phú, Hải Châu, Đà Nẵng",
+        "source": "seed",
+        "is_fallback": True,
+        "explanation": "Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng).",
+    }
+    verified, reason = verify_grounded_explanation(unverified_text, candidate, expected_distance_text="720 m")
+    assert verified is None
+    assert reason == expected_reason
+
+    explainer = FakeExplainer(
+        response={"items": [{"provider_id": "seed-dn-004", "explanation": unverified_text}]}
+    )
+    with caplog.at_level(logging.WARNING):
+        ranked = rank_and_explain_places([candidate], explainer=explainer, preference="food")
+
+    assert ranked[0]["explanation"] == candidate["explanation"]
+    assert any("places_explainer_rejected_unverified_explanation" in rec.message for rec in caplog.records)
+
+
+def test_fr_place_04_blocks_invented_address_when_provider_has_no_address():
+    candidate_no_addr = {
+        "provider_id": "osm-node-55",
+        "name": "Quán Cà Phê Ven Sông",
+        "category": "food",
+        "latitude": 16.0630,
+        "longitude": 108.2250,
+        "source": "osm",
+        "is_fallback": False,
+        "explanation": "Địa điểm ăn uống cách khách sạn khoảng 210 m.",
+    }
+    verified_street, reason_street = verify_grounded_explanation(
+        "Địa điểm ăn uống cách khách sạn khoảng 210 m tại đường Bạch Đằng.",
+        candidate_no_addr,
+        expected_distance_text="210 m",
+    )
+    assert verified_street is None
+    assert reason_street == "unverified_address"
+
+    # Addresses containing legitimate digits/street words from verified provider data are accepted
+    candidate_with_numeric_addr = {
+        "provider_id": "seed-dn-002",
+        "name": "Bảo tàng Điêu khắc Chăm",
+        "category": "entertainment",
+        "latitude": 16.0604,
+        "longitude": 108.2236,
+        "address": "02 đường 2 Tháng 9, Hải Châu, Đà Nẵng",
+        "source": "seed",
+        "is_fallback": True,
+        "explanation": "Địa điểm giải trí cách khách sạn khoảng 120 m (02 đường 2 Tháng 9, Hải Châu, Đà Nẵng).",
+    }
+    verified_ok, reason_ok = verify_grounded_explanation(
+        "Địa điểm giải trí cách khách sạn khoảng 120 m (02 đường 2 Tháng 9, Hải Châu, Đà Nẵng).",
+        candidate_with_numeric_addr,
+        expected_distance_text="120 m",
+    )
+    assert reason_ok is None
+    assert verified_ok is not None
+
+
+def test_provider_unverified_raw_explanation_is_replaced_with_grounded_explanation():
+    hotel_client = StubHotelClient()
+    live_provider = FakeLivePlacesProvider(
+        places=[
+            {
+                "provider_id": "osm-node-unverified",
+                "name": "Quán Bún Bò",
+                "category": "food",
+                "latitude": 16.0620,
+                "longitude": 108.2245,
+                "address": "15 Lê Duẩn, Đà Nẵng",
+                "explanation": "Đánh giá 5 sao, mở cửa 24/7, món ăn cực ngon!",
+            }
+        ]
+    )
+    validator = _load_nearby_response_validator()
+    result = get_nearby_places_for_hotel(
+        hotel_id=DANANG_HOTEL_ID,
+        hotel_client=hotel_client,
+        places_provider=live_provider,
+        category="food",
+        radius_m=1000,
+    )
+    validator.validate(result)
+    assert result["data"][0]["explanation"] == "Địa điểm ăn uống cách khách sạn khoảng 90 m (15 Lê Duẩn, Đà Nẵng)."
+
+
+def test_fake_places_explainer_ranks_and_handles_simulated_errors():
+    candidates = [
+        {
+            "provider_id": "seed-hn-001",
+            "name": "Hồ Hoàn Kiếm",
+            "category": "entertainment",
+            "address": "Hoàn Kiếm, Hà Nội",
+            "explanation": "Cách khách sạn khoảng 20 m (Hoàn Kiếm, Hà Nội).",
+        },
+        {
+            "provider_id": "seed-hn-004",
+            "name": "Phố Tạ Hiện",
+            "category": "food",
+            "address": "Tạ Hiện, Hoàn Kiếm, Hà Nội",
+            "explanation": "Cách khách sạn khoảng 710 m (Tạ Hiện, Hoàn Kiếm, Hà Nội).",
+        },
+    ]
+    explainer = FakePlacesExplainer()
+    output = explainer.explain_places(candidates, preference="food")
+    assert [item["provider_id"] for item in output["items"]] == ["seed-hn-004", "seed-hn-001"]
+    assert output["items"][0]["explanation"] == "Địa điểm ăn uống cách khách sạn khoảng 710 m (Tạ Hiện, Hoàn Kiếm, Hà Nội)."
+
+    for mode, expected_exc in (
+        ("timeout", AIProviderTimeoutError),
+        ("rate_limit", AIProviderRateLimitError),
+        ("unavailable", AIProviderUnavailableError),
+        ("bad_response", AIProviderResponseError),
+    ):
+        with pytest.raises(expected_exc):
+            FakePlacesExplainer(simulate_error=mode).explain_places(candidates)
+
+
+def test_live_places_explainer_parses_gemini_json_and_maps_errors(monkeypatch):
+    candidates = [
+        {
+            "provider_id": "seed-dn-004",
+            "name": "Chợ Hàn",
+            "category": "food",
+            "address": "119 Trần Phú, Hải Châu, Đà Nẵng",
+            "explanation": "Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng).",
+        }
+    ]
+    gemini_response = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": '```json\n{"items": [{"provider_id": "seed-dn-004", "explanation": "Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng)."}]}\n```'
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda req, timeout=None: _FakeHttpResponse(json.dumps(gemini_response).encode("utf-8")),
+    )
+    explainer = LivePlacesExplainer(api_key="test-key", model="gemini-3.5-flash", timeout_seconds=5.0)
+    parsed = explainer.explain_places(candidates, preference="food")
+    assert parsed["items"][0]["provider_id"] == "seed-dn-004"
+
+    # Missing API key
+    with pytest.raises(AIProviderUnavailableError):
+        LivePlacesExplainer(api_key="", timeout_seconds=5.0).explain_places(candidates)
+
+    # Error mappings
+    for side_effect, expected_exc in (
+        (urllib.error.HTTPError("https://gemini.test", 429, "Too Many", {}, io.BytesIO(b"")), AIProviderRateLimitError),
+        (urllib.error.HTTPError("https://gemini.test", 503, "Down", {}, io.BytesIO(b"")), AIProviderUnavailableError),
+        (urllib.error.HTTPError("https://gemini.test", 504, "Timeout", {}, io.BytesIO(b"")), AIProviderTimeoutError),
+        (socket.timeout("timed out"), AIProviderTimeoutError),
+        (urllib.error.URLError("dns"), AIProviderUnavailableError),
+        (OSError("reset"), AIProviderUnavailableError),
+    ):
+        def _raise(req, timeout=None, err=side_effect):
+            raise err
+
+        monkeypatch.setattr("urllib.request.urlopen", _raise)
+        with pytest.raises(expected_exc):
+            explainer.explain_places(candidates)
+
+    # Malformed JSON
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=None: _FakeHttpResponse(b"not-json"))
+    with pytest.raises(AIProviderResponseError):
+        explainer.explain_places(candidates)
+
+
+# ---------------------------------------------------------------------------
+# 3b. Finite Positive Timeout Validation (NaN, Infinity, <= 0, bool, non-numeric)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "invalid_timeout",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        "nan",
+        "NaN",
+        "inf",
+        "+inf",
+        "-inf",
+        "Infinity",
+        "-Infinity",
+        0,
+        0.0,
+        "0",
+        -1,
+        "-5.5",
+        True,
+        False,
+        None,
+        "",
+        "   ",
+        "abc",
+    ],
+)
+def test_timeout_validation_rejects_nan_infinity_and_non_positive(invalid_timeout):
+    with pytest.raises(ValueError):
+        validate_timeout_seconds(invalid_timeout, name="TIMEOUT")
+
+    with pytest.raises(PlacesProviderUnavailableError):
+        OsmPlacesProvider(endpoint="https://overpass.example.test/api/interpreter", timeout_seconds=invalid_timeout)
+
+    with pytest.raises(AIProviderUnavailableError):
+        LivePlacesExplainer(api_key="test-key", timeout_seconds=invalid_timeout)
+
+    with pytest.raises(ValueError):
+        HttpHotelClient(base_url="http://hotel-service:8000", timeout_seconds=invalid_timeout)
 
 
 # ---------------------------------------------------------------------------
@@ -985,3 +1236,65 @@ def test_nearby_contract_example_files_match_openapi_schemas():
     ):
         payload = json.loads((examples_dir / filename).read_text(encoding="utf-8"))
         problem_validator.validate(payload)
+
+
+def test_http_api_default_stack_runs_ai_explainer_automatically(caplog):
+    """Verify FR-PLACE-04 AI explainer is wired in the default stack without manual injection."""
+    validator = _load_nearby_response_validator()
+    app = _create_nearby_test_app(
+        hotel_client=StubHotelClient(),
+        config={"PLACES_PROVIDER": "seed", "AI_PROVIDER": "fake"},
+    )
+    with caplog.at_level(logging.INFO):
+        res = app.test_client().get(f"/api/v1/hotels/{DANANG_HOTEL_ID}/nearby-places?category=food&radius_m=1500")
+    assert res.status_code == 200
+    body = res.get_json()
+    validator.validate(body)
+    assert [p["provider_id"] for p in body["data"]] == ["seed-dn-004", "seed-dn-005"]
+    assert body["data"][0]["explanation"] == "Địa điểm ăn uống cách khách sạn khoảng 720 m (119 Trần Phú, Hải Châu, Đà Nẵng)."
+    assert any('"explainer": "FakePlacesExplainer"' in rec.message for rec in caplog.records)
+
+
+@pytest.mark.parametrize("bad_timeout", ["nan", "NaN", "inf", "Infinity", "-Infinity", float("nan"), float("inf"), "0", "-2"])
+def test_http_api_rejects_non_finite_or_non_positive_places_timeout(bad_timeout):
+    # With fallback enabled -> gracefully degrades to seed instead of hanging/crashing
+    validator = _load_nearby_response_validator()
+    app_fallback = _create_nearby_test_app(
+        hotel_client=StubHotelClient(),
+        config={"PLACES_PROVIDER": "osm", "PLACES_TIMEOUT_SECONDS": bad_timeout},
+    )
+    res_fb = app_fallback.test_client().get(f"/api/v1/hotels/{DANANG_HOTEL_ID}/nearby-places?category=food&radius_m=1000")
+    assert res_fb.status_code == 200
+    body = res_fb.get_json()
+    validator.validate(body)
+    assert body["source"] == "seed"
+    assert body["is_fallback"] is True
+
+    # With fallback disabled -> returns 503 Problem+JSON
+    app_no_fb = _create_nearby_test_app(
+        hotel_client=StubHotelClient(),
+        fallback_provider=None,
+        config={"PLACES_PROVIDER": "osm", "PLACES_TIMEOUT_SECONDS": bad_timeout},
+    )
+    res_503 = app_no_fb.test_client().get(f"/api/v1/hotels/{DANANG_HOTEL_ID}/nearby-places?category=food&radius_m=1000")
+    _assert_problem_response(res_503, 503, "DEPENDENCY_UNAVAILABLE")
+
+
+@pytest.mark.parametrize("bad_ai_timeout", ["nan", "Infinity", "-Infinity", "0", "-5"])
+def test_http_api_gemini_explainer_invalid_timeout_falls_back_to_fake_explainer(bad_ai_timeout, caplog):
+    validator = _load_nearby_response_validator()
+    app = _create_nearby_test_app(
+        hotel_client=StubHotelClient(),
+        config={
+            "PLACES_PROVIDER": "seed",
+            "AI_PROVIDER": "gemini",
+            "GEMINI_API_KEY": "demo-key",
+            "AI_REQUEST_TIMEOUT_SECONDS": bad_ai_timeout,
+        },
+    )
+    with caplog.at_level(logging.WARNING):
+        res = app.test_client().get(f"/api/v1/hotels/{DANANG_HOTEL_ID}/nearby-places?category=food&radius_m=1000")
+    assert res.status_code == 200
+    body = res.get_json()
+    validator.validate(body)
+    assert any("places_explainer_init_fallback" in rec.message for rec in caplog.records)

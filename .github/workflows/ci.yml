@@ -23,8 +23,10 @@ jobs:
           cache-dependency-path: |
             docs/contracts/requirements.txt
             tests/phase2-requirements.txt
-      - run: python -m pip install -r tests/phase2-requirements.txt
+            tests/nearby-requirements.txt
+      - run: python -m pip install -r tests/nearby-requirements.txt
       - run: python -B docs/contracts/validate_contracts.py
+      - run: python -B -m pytest -q -rA tests/test_ai_nearby.py
       - run: python scripts/init_local_env.py
       - run: docker compose -p hotelgenie-phase2-ci config --quiet
       - run: docker compose -p hotelgenie-phase2-ci up --build -d --wait --wait-timeout 150

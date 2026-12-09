@@ -7,7 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from ..geo import format_distance_explanation, haversine_meters
+from ..geo import format_distance_explanation, haversine_meters, validate_timeout_seconds
 from ..ports import (
     PlacesProviderRateLimitError,
     PlacesProviderResponseError,
@@ -83,7 +83,11 @@ class OsmPlacesProvider:
         self.endpoint = str(raw_endpoint).strip()
         if not (self.endpoint.startswith("https://") or self.endpoint.startswith("http://")):
             raise PlacesProviderUnavailableError("OSM Overpass endpoint URL is invalid")
-        self.timeout_seconds = timeout_seconds
+        self.timeout_seconds = validate_timeout_seconds(
+            timeout_seconds,
+            name="PLACES_TIMEOUT_SECONDS",
+            error_cls=PlacesProviderUnavailableError,
+        )
         self.limit = limit
 
     def search_nearby(

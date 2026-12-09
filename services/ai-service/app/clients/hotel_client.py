@@ -7,6 +7,8 @@ import urllib.request
 
 from shared.validation import InputError
 
+from ..geo import validate_timeout_seconds
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,7 +22,11 @@ class HttpHotelClient:
     def __init__(self, base_url: str | None = None, timeout_seconds: float = 8.0):
         raw_url = base_url or os.getenv("HOTEL_SERVICE_URL", "http://hotel-service:8000")
         self.base_url = raw_url.rstrip("/")
-        self.timeout_seconds = timeout_seconds
+        self.timeout_seconds = validate_timeout_seconds(
+            timeout_seconds,
+            name="HOTEL_SERVICE_TIMEOUT_SECONDS",
+            error_cls=ValueError,
+        )
 
     def _get_json(self, path: str, params: dict) -> dict:
         clean_params = {k: str(v) for k, v in params.items() if v is not None}
