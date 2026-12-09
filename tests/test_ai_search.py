@@ -23,7 +23,8 @@ except ModuleNotFoundError:
     sys.modules["shared.factory"] = stub_factory
 
 from app.adapters.gemini_fake import FakeGeminiAdapter  # noqa: E402
-from app.ports import AIProviderResponseError  # noqa: E402
+from app.clients.hotel_client import HttpHotelClient  # noqa: E402
+from app.ports import AIProviderResponseError, DependencyUnavailableError  # noqa: E402
 from app.services.search_service import (  # noqa: E402
     search_rooms_natural_language,
     validate_and_normalize_filters,
@@ -31,28 +32,39 @@ from app.services.search_service import (  # noqa: E402
 
 
 class StubHotelClient:
-    def __init__(self):
+    def __init__(self, hotels=None, rooms_by_hotel=None):
         self.called_with = []
-        self.hotels = [
-            {
-                "id": "10000000-0000-4000-8000-000000000002",
-                "name": "Danang Riverfront",
-                "city": "Đà Nẵng",
-            }
-        ]
-        self.rooms_by_hotel = {
-            "10000000-0000-4000-8000-000000000002": [
+        self.hotels = (
+            [
                 {
-                    "id": "20000000-0000-4000-8000-000000000007",
-                    "hotel_id": "10000000-0000-4000-8000-000000000002",
-                    "name": "Standard Double",
-                    "capacity": 2,
-                    "price_per_night_vnd": 800000,
-                    "active": True,
-                    "extra_internal_field": "should_be_stripped",
+                    "id": "10000000-0000-4000-8000-000000000002",
+                    "name": "Danang Riverfront",
+                    "city": "Đà Nẵng",
+                    "address": "12 Bạch Đằng, Đà Nẵng",
+                    "latitude": 16.0678,
+                    "longitude": 108.2208,
                 }
             ]
-        }
+            if hotels is None
+            else hotels
+        )
+        self.rooms_by_hotel = (
+            {
+                "10000000-0000-4000-8000-000000000002": [
+                    {
+                        "id": "20000000-0000-4000-8000-000000000007",
+                        "hotel_id": "10000000-0000-4000-8000-000000000002",
+                        "name": "Standard Double",
+                        "capacity": 2,
+                        "price_per_night_vnd": 800000,
+                        "active": True,
+                        "extra_internal_field": "should_be_stripped",
+                    }
+                ]
+            }
+            if rooms_by_hotel is None
+            else rooms_by_hotel
+        )
 
     def list_hotels(self, filters: dict) -> list[dict]:
         self.called_with.append(("hotels", filters))
@@ -164,3 +176,62 @@ def test_eval_cases_with_fake_adapter():
 def test_validate_and_normalize_filters_rejects_invalid_ai_output(bad_filters):
     with pytest.raises(AIProviderResponseError):
         validate_and_normalize_filters(bad_filters)
+
+
+@pytest.mark.parametrize(
+    "bad_hotels",
+    [
+        [None],
+        ["not-an-object"],
+        [{"id": "not-a-uuid", "name": "Hotel", "city": "Đà Nẵng", "address": "1 A", "latitude": 16.0, "longitude": 108.0}],
+        [{"id": "10000000-0000-4000-8000-000000000002", "name": "", "city": "Đà Nẵng", "address": "1 A", "latitude": 16.0, "longitude": 108.0}],
+        [{"id": "10000000-0000-4000-8000-000000000002", "name": "Hotel", "city": "Đà Nẵng", "address": "1 A", "latitude": 999, "longitude": 108.0}],
+    ],
+)
+def test_malformed_hotel_dependency_raises_503_error(bad_hotels):
+    adapter = FakeGeminiAdapter()
+    hotel_client = StubHotelClient(hotels=bad_hotels)
+    with pytest.raises(DependencyUnavailableError):
+        search_rooms_natural_language(
+            prompt="Phòng ở Đà Nẵng cho 2 người từ 19/12 đến 21/12",
+            gemini_adapter=adapter,
+            hotel_client=hotel_client,
+            reference_date="2026-11-23",
+        )
+
+
+@pytest.mark.parametrize(
+    "bad_rooms",
+    [
+        [None],
+        ["not-an-object"],
+        [{"id": "bad-uuid", "hotel_id": "10000000-0000-4000-8000-000000000002", "name": "Room", "capacity": 2, "price_per_night_vnd": 800000, "active": True}],
+        [{"id": "20000000-0000-4000-8000-000000000007", "hotel_id": "10000000-0000-4000-8000-000000000002", "name": "Room", "capacity": "2", "price_per_night_vnd": 800000, "active": True}],
+        [{"id": "20000000-0000-4000-8000-000000000007", "hotel_id": "10000000-0000-4000-8000-000000000002", "name": "Room", "capacity": 2, "price_per_night_vnd": -1, "active": True}],
+        [{"id": "20000000-0000-4000-8000-000000000007", "hotel_id": "10000000-0000-4000-8000-000000000002", "name": "Room", "capacity": 2, "price_per_night_vnd": 800000, "active": "true"}],
+    ],
+)
+def test_malformed_room_dependency_raises_503_error(bad_rooms):
+    adapter = FakeGeminiAdapter()
+    hotel_client = StubHotelClient(
+        rooms_by_hotel={"10000000-0000-4000-8000-000000000002": bad_rooms}
+    )
+    with pytest.raises(DependencyUnavailableError):
+        search_rooms_natural_language(
+            prompt="Phòng ở Đà Nẵng cho 2 người từ 19/12 đến 21/12",
+            gemini_adapter=adapter,
+            hotel_client=hotel_client,
+            reference_date="2026-11-23",
+        )
+
+
+def test_http_hotel_client_rejects_malformed_200_payload(monkeypatch):
+    client = HttpHotelClient(base_url="http://hotel-service:8000")
+
+    monkeypatch.setattr(client, "_get_json", lambda path, params: {"data": [None]})
+    with pytest.raises(DependencyUnavailableError):
+        client.list_hotels({"city": "Đà Nẵng"})
+
+    monkeypatch.setattr(client, "_get_json", lambda path, params: {"data": [{"id": "bad"}]})
+    with pytest.raises(DependencyUnavailableError):
+        client.list_hotel_rooms("10000000-0000-4000-8000-000000000002", {})

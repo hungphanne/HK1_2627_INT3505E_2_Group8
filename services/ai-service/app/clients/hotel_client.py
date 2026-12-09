@@ -5,13 +5,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from shared.validation import InputError
+from ..ports import DependencyUnavailableError
+from ..services.search_service import validate_hotel_item, validate_room_item
 
 logger = logging.getLogger(__name__)
 
 
-def _unavailable():
-    return InputError(503, "DEPENDENCY_UNAVAILABLE", "Hotel service is unavailable")
+def _unavailable(detail: str = "Hotel service is unavailable"):
+    return DependencyUnavailableError(detail)
 
 
 class HttpHotelClient:
@@ -59,7 +60,7 @@ class HttpHotelClient:
             "max_price_vnd": filters.get("max_price_vnd"),
             "per_page": 100,
         }
-        return self._get_json("/api/v1/hotels", params)["data"]
+        return [validate_hotel_item(item) for item in self._get_json("/api/v1/hotels", params)["data"]]
 
     def list_hotel_rooms(self, hotel_id: str, filters: dict) -> list[dict]:
         params = {
@@ -70,4 +71,7 @@ class HttpHotelClient:
             "max_price_vnd": filters.get("max_price_vnd"),
             "per_page": 100,
         }
-        return self._get_json(f"/api/v1/hotels/{hotel_id}/rooms", params)["data"]
+        return [
+            validate_room_item(item)
+            for item in self._get_json(f"/api/v1/hotels/{hotel_id}/rooms", params)["data"]
+        ]

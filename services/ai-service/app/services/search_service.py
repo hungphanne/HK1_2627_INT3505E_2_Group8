@@ -1,16 +1,86 @@
 from datetime import date, datetime
 import re
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from ..ports import AIProviderResponseError, GeminiAdapter, HotelCatalogClient
+from ..ports import (
+    AIProviderResponseError,
+    DependencyUnavailableError,
+    GeminiAdapter,
+    HotelCatalogClient,
+)
 
 FILTER_KEYS = ("city", "check_in", "check_out", "guests", "min_price_vnd", "max_price_vnd")
 CLARIFICATION_ORDER = ("city", "check_in", "check_out", "guests")
 ROOM_KEYS = ("id", "hotel_id", "name", "capacity", "price_per_night_vnd", "active")
+UUID_RE = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 
 
 def _is_int(value) -> bool:
     return type(value) is int
+
+
+def _is_number(value) -> bool:
+    return type(value) in (int, float)
+
+
+def _require_uuid_str(value, field_name: str) -> str:
+    if not isinstance(value, str) or not UUID_RE.fullmatch(value):
+        raise DependencyUnavailableError(f"Invalid UUID for {field_name}")
+    try:
+        UUID(value)
+    except ValueError as exc:
+        raise DependencyUnavailableError(f"Invalid UUID for {field_name}") from exc
+    return value
+
+
+def validate_hotel_item(hotel) -> dict:
+    if not isinstance(hotel, dict):
+        raise DependencyUnavailableError("Hotel item must be a JSON object")
+    _require_uuid_str(hotel.get("id"), "hotel.id")
+    name = hotel.get("name")
+    city = hotel.get("city")
+    address = hotel.get("address")
+    latitude = hotel.get("latitude")
+    longitude = hotel.get("longitude")
+    if not isinstance(name, str) or not name.strip():
+        raise DependencyUnavailableError("Invalid hotel.name")
+    if not isinstance(city, str) or not city.strip():
+        raise DependencyUnavailableError("Invalid hotel.city")
+    if not isinstance(address, str) or not address.strip():
+        raise DependencyUnavailableError("Invalid hotel.address")
+    if not _is_number(latitude) or not -90 <= latitude <= 90:
+        raise DependencyUnavailableError("Invalid hotel.latitude")
+    if not _is_number(longitude) or not -180 <= longitude <= 180:
+        raise DependencyUnavailableError("Invalid hotel.longitude")
+    return hotel
+
+
+def validate_room_item(room) -> dict:
+    if not isinstance(room, dict):
+        raise DependencyUnavailableError("Room item must be a JSON object")
+    room_id = _require_uuid_str(room.get("id"), "room.id")
+    hotel_id = _require_uuid_str(room.get("hotel_id"), "room.hotel_id")
+    name = room.get("name")
+    capacity = room.get("capacity")
+    price = room.get("price_per_night_vnd")
+    active = room.get("active")
+    if not isinstance(name, str) or not name.strip():
+        raise DependencyUnavailableError("Invalid room.name")
+    if not _is_int(capacity) or capacity < 1:
+        raise DependencyUnavailableError("Invalid room.capacity")
+    if not _is_int(price) or price < 0:
+        raise DependencyUnavailableError("Invalid room.price_per_night_vnd")
+    if type(active) is not bool:
+        raise DependencyUnavailableError("Invalid room.active")
+    return {
+        "id": room_id,
+        "hotel_id": hotel_id,
+        "name": name,
+        "capacity": capacity,
+        "price_per_night_vnd": price,
+        "active": active,
+    }
 
 
 def _parse_iso_date(value) -> date:
@@ -97,14 +167,16 @@ def search_rooms_natural_language(
         }
 
     hotels = hotel_client.list_hotels(filters)
+    if not isinstance(hotels, list):
+        raise DependencyUnavailableError("Hotel list must be a JSON array")
     rooms = []
-    for hotel in hotels:
-        hotel_id = hotel.get("id")
-        if not hotel_id:
-            continue
-        for room in hotel_client.list_hotel_rooms(str(hotel_id), filters):
-            if all(key in room for key in ROOM_KEYS):
-                rooms.append(_serialize_room(room))
+    for raw_hotel in hotels:
+        hotel = validate_hotel_item(raw_hotel)
+        raw_rooms = hotel_client.list_hotel_rooms(hotel["id"], filters)
+        if not isinstance(raw_rooms, list):
+            raise DependencyUnavailableError("Room list must be a JSON array")
+        for raw_room in raw_rooms:
+            rooms.append(validate_room_item(raw_room))
 
     return {
         "filters": filters,

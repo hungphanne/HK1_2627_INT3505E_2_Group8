@@ -12,6 +12,7 @@ from ..ports import (
     AIProviderResponseError,
     AIProviderTimeoutError,
     AIProviderUnavailableError,
+    DependencyUnavailableError,
 )
 from ..services import search_rooms_natural_language
 
@@ -70,6 +71,9 @@ def search_hotels_natural_language():
     except AIProviderResponseError as exc:
         current_app.logger.warning("ai_provider_response_error: %s", exc)
         return problem(502, "AI_PROVIDER_ERROR", "AI provider returned an invalid response")
+    except DependencyUnavailableError as exc:
+        current_app.logger.warning("dependency_unavailable: %s", exc)
+        return problem(503, "DEPENDENCY_UNAVAILABLE", "Hotel service is unavailable")
 
     return jsonify(result)
 
