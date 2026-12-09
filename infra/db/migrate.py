@@ -14,6 +14,7 @@ LOCK_KEY = 108033649
 MIGRATIONS = (
     "001_initial.sql", "003_booking_creation_response.sql",
     "004_booking_event_audit.sql", "005_booking_stream_retry.sql",
+    "006_ai_stream_retry.sql",
 )
 
 
