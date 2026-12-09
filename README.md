@@ -59,10 +59,44 @@ Chi tiết: `docs/03-SAD.md`.
 | Backend | Python, Flask, SQLAlchemy |
 | Database / messaging | PostgreSQL, Redis Streams |
 | AI | Gemini API qua Provider Interface (có fake adapter để test) |
+| Places | Places Provider Interface: OSM Overpass live (đề xuất, chờ lead chốt) + Seed fallback bắt buộc (`docs/data-design/places_seed.json`) |
 | Frontend | React + Vite |
 | Hợp đồng API | OpenAPI 3.0.3, JSON Schema 2020-12 cho event |
 | Triển khai | Docker, Docker Compose |
 | Kiểm thử | Pytest, Postman/Newman, Prism mock |
+
+## Chạy nhanh từ checkout sạch
+
+Yêu cầu: Python 3.12+, Docker Desktop (Linux containers) và Docker Compose v2+ (khi chạy full stack).
+
+### 1. Kiểm tra hợp đồng & chạy test Nearby không cần Docker
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r tests/nearby-requirements.txt
+.\.venv\Scripts\python.exe -B docs/contracts/validate_contracts.py
+.\.venv\Scripts\python.exe -B -m pytest -q tests/test_ai_nearby.py
+# Replay offline bắt buộc bằng seed + mô phỏng fallback timeout/quota (không cần mạng)
+.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode seed
+.\.venv\Scripts\python.exe -B scripts/demo_nearby_replay.py --mode fallback
+```
+
+### 2. Dựng toàn bộ hệ thống bằng Docker Compose
+
+```powershell
+python -B scripts/init_local_env.py
+docker compose -p hotelgenie-dev config --quiet
+docker compose -p hotelgenie-dev up --build -d --wait --wait-timeout 150
+docker compose -p hotelgenie-dev ps -a
+curl.exe -fsS http://127.0.0.1:8080/healthz
+curl.exe -fsS "http://127.0.0.1:8080/api/v1/hotels"
+curl.exe -fsS "http://127.0.0.1:8080/api/v1/hotels/10000000-0000-4000-8000-000000000002/nearby-places?category=food&radius_m=1500"
+python -B tests/smoke.py --project hotelgenie-dev
+```
+
+- Mặc định `PLACES_PROVIDER=seed` đọc từ `docs/data-design/places_seed.json` (được đóng gói vào image `ai-service`), đảm bảo demo ổn định không phụ thuộc mạng ngoài.
+- Để bật **OSM Overpass live** và kiểm chứng **fallback khi timeout/lỗi/quota**, xem hướng dẫn từng bước tại [Runbook demo Nearby Places](docs/week14/nearby-demo-runbook.md).
+- Để chạy bộ integration test Core API trên stack thử nghiệm cô lập, xem [Runbook Windows/Docker Phase 2](docs/week13/local-development.md).
 
 ## Tài liệu
 
@@ -78,10 +112,12 @@ Chi tiết: `docs/03-SAD.md`.
 | `docs/07-implementation-plan.md` | Kế hoạch, phân công, DoR/DoD |
 | `docs/08-development-testing.md` | Cách chạy Swagger UI, mock server, kịch bản demo |
 | `docs/diagrams/` | ERD, resource model |
-| `docs/contracts/` | `openapi-public.yaml`, `openapi-internal.yaml`, event schemas, Swagger UI |
+| `docs/contracts/` | `openapi-public.yaml`, `openapi-internal.yaml`, event schemas, Swagger UI, `examples/` |
 | `docs/ai/` | Prompt, schema kết quả AI, bộ câu kiểm thử |
-| `docs/data-design/` | SQL migration, seed dữ liệu demo, địa điểm mẫu |
+| `docs/data-design/` | SQL migration, seed dữ liệu demo, `places_seed.json` (canonical) |
 | `docs/implementation/` | Backlog (`tasks.csv`), mẫu PR, checklist prototype |
+| `docs/week13/` | Runbook local, báo cáo hạ tầng & core API, bàn giao Phase 2, nhật ký quyết định |
+| `docs/week14/` | Decision/seed/contract-parity note và runbook demo Nearby Places (OSM live + Seed replay) |
 | `tasks-api/` | Bài tập trước khi làm project (Flask + OpenAPI), giữ lại làm tham khảo |
 
 ## Xem API contract nhanh
@@ -95,15 +131,15 @@ npx @stoplight/prism-cli mock openapi-public.yaml
 # Mock server: http://127.0.0.1:4010/api/v1/hotels
 ```
 
-Chi tiết và kịch bản demo: `docs/08-development-testing.md`.
+Chi tiết và kịch bản demo mock: `docs/08-development-testing.md`.
 
 ## Tiến độ
 
 | Tuần | Mốc | Trạng thái |
 | --- | --- | --- |
-| 12 | Design Review: brief, resource model, ERD, kiến trúc, OpenAPI + Swagger/mock | Đang hoàn thiện |
-| 13 | Hạ tầng và core API | Phase 2 triển khai Auth, Hotel và Booking cùng hai operation internal |
-| 14 | 3 tính năng AI, Review + Redis Streams | Chưa bắt đầu |
+| 12 | Design Review: brief, resource model, ERD, kiến trúc, OpenAPI + Swagger/mock | Đã hoàn thành trên `project` |
+| 13 | Hạ tầng và core API (Auth, Hotel, Booking + 2 internal operations) | Đã ghép vào `project` (PR #12) |
+| 14 | 3 tính năng AI, Review + Redis Streams | Đang triển khai trên các nhánh tính năng (`feat/ai-search`, `feat/ai-nearby`, `feat/phuong-review`) |
 | 15 | Kiểm thử, Newman, demo cuối | Chưa bắt đầu |
 
 Danh sách công việc: `docs/implementation/tasks.csv` (IMP-01 → IMP-16), mỗi dòng tương ứng một GitHub issue.
@@ -116,7 +152,3 @@ Danh sách công việc: `docs/implementation/tasks.csv` (IMP-01 → IMP-16), m�
 - Merge bằng **Create a merge commit** để giữ lịch sử commit của từng người.
 - PR ghi `Closes #<issue>` và liệt kê file đã sửa.
 - Không commit `.env`, API key Gemini hay mật khẩu.
-
-## Chạy core API HotelGenie
-
-Xem [runbook Windows/Docker](docs/week13/local-development.md), [báo cáo hạ tầng](docs/week13/01-infrastructure-report.md), [báo cáo core API](docs/week13/02-core-api-report.md) và [nhật ký quyết định](docs/week13/decision-log.md).
