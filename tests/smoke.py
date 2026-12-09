@@ -79,6 +79,6 @@ result = subprocess.run(
 )
 assert result.stdout.splitlines() == [
     "btree_gist", "pgcrypto", "001_initial.sql", "003_booking_creation_response.sql",
-    "004_booking_event_audit.sql", "005_booking_stream_retry.sql",
+    "004_booking_event_audit.sql", "005_booking_stream_retry.sql", "006_moderation_stream_retry.sql",
 ], result.stdout
 print("PASS migration ledger and PostgreSQL extensions btree_gist, pgcrypto")

@@ -5,7 +5,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "event_schemas"
 if not SCHEMA_DIR.is_dir():
@@ -28,7 +28,7 @@ def submitted_event(review, correlation_id):
     return event
 
 
-def apply_moderation(db, event):
+def apply_moderation(db, event, *, timeout_ms=None):
     """Commit before the caller ACKs. Exceptions require retry/DLQ, never ACK.
 
     Returns applied, duplicate, or stale. Missing reviews/submissions raise so
@@ -39,6 +39,9 @@ def apply_moderation(db, event):
     payload = event["payload"]
     event_id, review_id = UUID(event["event_id"]), UUID(payload["review_id"])
     with db.session.begin() as session:
+        if timeout_ms is not None:
+            session.execute(text("SELECT set_config('statement_timeout', :timeout, true)"),
+                            {"timeout": str(timeout_ms)})
         review = session.scalar(select(db.orm["Review"]).where(db.orm["Review"].id == review_id)
                                 .with_for_update())
         if review is None:
