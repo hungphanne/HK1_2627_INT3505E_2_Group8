@@ -189,12 +189,36 @@ services:
       timeout: 3s
       retries: 10
 
-  ai-worker:
-    restart: unless-stopped
+  ai-relay:
     build:
       context: .
       dockerfile: services/ai-service/Dockerfile
-    command: ["python", "worker.py"]
+    profiles: [relay]
+    command: ["python", "-m", "app.workers.outbox_worker"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend]
+    environment:
+      <<: *runtime-env
+      DB_USER: hg_ai
+      DB_PASSWORD: ${AI_DB_PASSWORD:?Set AI_DB_PASSWORD}
+      OUTBOX_RELAY_BATCH_SIZE: ${OUTBOX_RELAY_BATCH_SIZE:-20}
+      OUTBOX_RELAY_POLL_INTERVAL_SECONDS: ${OUTBOX_RELAY_POLL_INTERVAL_SECONDS:-1}
+      OUTBOX_RELAY_MAX_BACKOFF_SECONDS: ${OUTBOX_RELAY_MAX_BACKOFF_SECONDS:-15}
+
+  ai-consumer:
+    build:
+      context: .
+      dockerfile: services/ai-service/Dockerfile
+    profiles: [consumer]
+    command: ["python", "-m", "app.workers.moderation_consumer"]
+    restart: unless-stopped
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -209,6 +233,14 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
       AI_REQUEST_TIMEOUT_SECONDS: ${AI_REQUEST_TIMEOUT_SECONDS:-10}
+      STREAM_CONSUMER_BATCH_SIZE: ${STREAM_CONSUMER_BATCH_SIZE:-10}
+      STREAM_CONSUMER_BLOCK_MS: ${STREAM_CONSUMER_BLOCK_MS:-1000}
+      STREAM_MAX_ATTEMPTS: ${STREAM_MAX_ATTEMPTS:-5}
+      STREAM_RECLAIM_IDLE_MS: ${STREAM_RECLAIM_IDLE_MS:-30000}
+      STREAM_RETRY_DELAYS_SECONDS: ${STREAM_RETRY_DELAYS_SECONDS:-30,60,120,240}
+      STREAM_RECLAIM_BATCH_SIZE: ${STREAM_RECLAIM_BATCH_SIZE:-10}
+      STREAM_RECLAIM_INTERVAL_SECONDS: ${STREAM_RECLAIM_INTERVAL_SECONDS:-1}
+      STREAM_HANDLER_TIMEOUT_MS: ${STREAM_HANDLER_TIMEOUT_MS:-10000}
 
 networks:
   backend:

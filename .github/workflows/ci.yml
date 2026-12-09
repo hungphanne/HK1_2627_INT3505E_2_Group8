@@ -28,6 +28,7 @@ jobs:
             tests/phase2-requirements.txt
       - run: python -m pip install -r tests/phase2-requirements.txt
       - run: python -B docs/contracts/validate_contracts.py
+      - run: python -B -m pytest -q -p no:cacheprovider tests/test_ai_moderation.py
       - run: echo "HOTELGENIE_TEST_ENV=$RUNNER_TEMP/hotelgenie-core.env" >> "$GITHUB_ENV"
       - run: python scripts/init_local_env.py --output "$HOTELGENIE_TEST_ENV"
       - run: docker compose --env-file "$HOTELGENIE_TEST_ENV" -p "$HOTELGENIE_TEST_PROJECT" config --quiet
@@ -71,6 +72,8 @@ jobs:
             tests: tests/test_stream_reliability.py
           - suite: relay-persistence
             tests: tests/test_redis_persistence.py
+          - suite: ai-moderation
+            tests: tests/test_ai_moderation_integration.py
     env:
       COMPOSE_FILE: compose.yaml:tests/compose.outbox-relay.yaml
       HOTELGENIE_TEST_PROJECT: hotelgenie-phase2-${{ matrix.suite }}-ci-${{ github.run_id }}-${{ github.run_attempt }}
@@ -105,6 +108,7 @@ jobs:
               relay) "${compose[@]}" --profile relay build booking-relay ;;
               consumer) "${compose[@]}" --profile relay --profile consumer build booking-relay booking-consumer ;;
               reliability) "${compose[@]}" --profile consumer build booking-consumer ;;
+              ai-moderation) "${compose[@]}" --profile relay --profile consumer build ai-relay ai-consumer ;;
             esac
           fi
       - name: Run messaging suite
@@ -115,6 +119,12 @@ jobs:
           case "$MESSAGING_SUITE" in
             foundation) export HOTELGENIE_TEST_REDIS_URL="redis://127.0.0.1:$HOTELGENIE_TEST_REDIS_PORT/0" ;;
             reliability)
+              export REDIS_CONNECT_TIMEOUT_SECONDS=0.2 REDIS_SOCKET_TIMEOUT_SECONDS=0.2
+              export STREAM_CONSUMER_BLOCK_MS=60 STREAM_MAX_ATTEMPTS=3 STREAM_RECLAIM_IDLE_MS=750
+              export STREAM_RETRY_DELAYS_SECONDS=0.4,0.6 STREAM_RECLAIM_INTERVAL_SECONDS=0.05
+              export STREAM_HANDLER_TIMEOUT_MS=200
+              ;;
+            ai-moderation)
               export REDIS_CONNECT_TIMEOUT_SECONDS=0.2 REDIS_SOCKET_TIMEOUT_SECONDS=0.2
               export STREAM_CONSUMER_BLOCK_MS=60 STREAM_MAX_ATTEMPTS=3 STREAM_RECLAIM_IDLE_MS=750
               export STREAM_RETRY_DELAYS_SECONDS=0.4,0.6 STREAM_RECLAIM_INTERVAL_SECONDS=0.05

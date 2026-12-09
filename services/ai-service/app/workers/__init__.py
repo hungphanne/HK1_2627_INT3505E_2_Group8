@@ -1,18 +1,3 @@
-from .moderation_worker import ModerationWorker, ModerationWorkerConfig
-from .outbox_relay import (
-    AIOutboxRelay,
-    InMemoryModerationStore,
-    ModerationStore,
-    OutboxRecord,
-    PostgresModerationStore,
-)
+from .moderation_handler import ReviewModerationHandler
 
-__all__ = [
-    "AIOutboxRelay",
-    "InMemoryModerationStore",
-    "ModerationStore",
-    "ModerationWorker",
-    "ModerationWorkerConfig",
-    "OutboxRecord",
-    "PostgresModerationStore",
-]
+__all__ = ["ReviewModerationHandler"]
