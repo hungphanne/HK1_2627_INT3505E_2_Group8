@@ -1,0 +1,1225 @@
+{
+  "generated_at_utc": "2026-12-14T07:12:23.692886+00:00",
+  "host": "http://127.0.0.1:18088",
+  "mode": "full",
+  "tiers": [
+    {
+      "name": "warmup",
+      "warmup_only": true,
+      "users": 10,
+      "spawn_rate": 5,
+      "run_time": "20s",
+      "day_offset": 30,
+      "started_at_utc": "2026-12-14T07:03:29.068661+00:00",
+      "locust_exit_code": 0,
+      "aggregated": {
+        "type": "",
+        "name": "Aggregated",
+        "requests": 155,
+        "failures": 0,
+        "error_rate_pct": 0.0,
+        "median_ms": 20.0,
+        "avg_ms": 26.83,
+        "min_ms": 8.158400000183974,
+        "max_ms": 173.64389999988816,
+        "rps": 8.65,
+        "failures_per_s": 0.0,
+        "p50_ms": 20.0,
+        "p95_ms": 82.0,
+        "p99_ms": 170.0
+      },
+      "endpoints": [
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels",
+          "requests": 41,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 11.0,
+          "avg_ms": 14.15,
+          "min_ms": 8.460099999865633,
+          "max_ms": 79.23359999995228,
+          "rps": 2.29,
+          "failures_per_s": 0.0,
+          "p50_ms": 11.0,
+          "p95_ms": 30.0,
+          "p99_ms": 79.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels [availability]",
+          "requests": 19,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 27.0,
+          "avg_ms": 47.1,
+          "min_ms": 19.5485000001554,
+          "max_ms": 137.07789999989473,
+          "rps": 1.06,
+          "failures_per_s": 0.0,
+          "p50_ms": 27.0,
+          "p95_ms": 140.0,
+          "p99_ms": 140.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]",
+          "requests": 32,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 11.0,
+          "avg_ms": 13.01,
+          "min_ms": 8.158400000183974,
+          "max_ms": 40.28289999996559,
+          "rps": 1.79,
+          "failures_per_s": 0.0,
+          "p50_ms": 11.0,
+          "p95_ms": 39.0,
+          "p99_ms": 40.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "requests": 40,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 25.0,
+          "avg_ms": 34.53,
+          "min_ms": 19.579600000042774,
+          "max_ms": 170.55329999993774,
+          "rps": 2.23,
+          "failures_per_s": 0.0,
+          "p50_ms": 25.0,
+          "p95_ms": 89.0,
+          "p99_ms": 170.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/rooms/[id]",
+          "requests": 5,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 12.0,
+          "avg_ms": 19.7,
+          "min_ms": 9.006900000031237,
+          "max_ms": 49.767099999826314,
+          "rps": 0.28,
+          "failures_per_s": 0.0,
+          "p50_ms": 12.0,
+          "p95_ms": 50.0,
+          "p99_ms": 50.0
+        },
+        {
+          "type": "PATCH",
+          "name": "PATCH /api/v1/bookings/[id]",
+          "requests": 9,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 22.0,
+          "avg_ms": 27.12,
+          "min_ms": 17.548699999906603,
+          "max_ms": 47.62279999999919,
+          "rps": 0.5,
+          "failures_per_s": 0.0,
+          "p50_ms": 22.0,
+          "p95_ms": 48.0,
+          "p99_ms": 48.0
+        },
+        {
+          "type": "POST",
+          "name": "POST /api/v1/bookings",
+          "requests": 9,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 42.0,
+          "avg_ms": 60.44,
+          "min_ms": 32.47689999989234,
+          "max_ms": 173.64389999988816,
+          "rps": 0.5,
+          "failures_per_s": 0.0,
+          "p50_ms": 42.0,
+          "p95_ms": 170.0,
+          "p99_ms": 170.0
+        }
+      ],
+      "category_totals": {
+        "success": 159
+      },
+      "breakdown": [
+        {
+          "endpoint": "GET /api/v1/hotels",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 42
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 19
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 33
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 40
+        },
+        {
+          "endpoint": "GET /api/v1/rooms/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 6
+        },
+        {
+          "endpoint": "PATCH /api/v1/bookings/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 9
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 201,
+          "category": "success",
+          "problem_code": "",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "name": "smoke",
+      "warmup_only": false,
+      "users": 5,
+      "spawn_rate": 5,
+      "run_time": "30s",
+      "day_offset": 100,
+      "started_at_utc": "2026-12-14T07:04:01.113910+00:00",
+      "locust_exit_code": 0,
+      "aggregated": {
+        "type": "",
+        "name": "Aggregated",
+        "requests": 132,
+        "failures": 0,
+        "error_rate_pct": 0.0,
+        "median_ms": 19.0,
+        "avg_ms": 19.88,
+        "min_ms": 8.33110000007764,
+        "max_ms": 86.25359999996363,
+        "rps": 4.71,
+        "failures_per_s": 0.0,
+        "p50_ms": 19.0,
+        "p95_ms": 44.0,
+        "p99_ms": 83.0
+      },
+      "endpoints": [
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels",
+          "requests": 32,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 11.0,
+          "avg_ms": 15.14,
+          "min_ms": 8.33110000007764,
+          "max_ms": 61.628899999959685,
+          "rps": 1.14,
+          "failures_per_s": 0.0,
+          "p50_ms": 11.0,
+          "p95_ms": 55.0,
+          "p99_ms": 62.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels [availability]",
+          "requests": 23,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 24.0,
+          "avg_ms": 23.57,
+          "min_ms": 19.30440000000999,
+          "max_ms": 29.479200000196215,
+          "rps": 0.82,
+          "failures_per_s": 0.0,
+          "p50_ms": 24.0,
+          "p95_ms": 28.0,
+          "p99_ms": 29.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]",
+          "requests": 26,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 11.0,
+          "avg_ms": 11.33,
+          "min_ms": 8.54380000009769,
+          "max_ms": 18.752700000050027,
+          "rps": 0.93,
+          "failures_per_s": 0.0,
+          "p50_ms": 11.0,
+          "p95_ms": 15.0,
+          "p99_ms": 19.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "requests": 34,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 23.0,
+          "avg_ms": 27.09,
+          "min_ms": 17.922199999929944,
+          "max_ms": 86.25359999996363,
+          "rps": 1.21,
+          "failures_per_s": 0.0,
+          "p50_ms": 23.0,
+          "p95_ms": 83.0,
+          "p99_ms": 86.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/rooms/[id]",
+          "requests": 7,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 10.0,
+          "avg_ms": 10.61,
+          "min_ms": 9.571300000061456,
+          "max_ms": 12.749999999869033,
+          "rps": 0.25,
+          "failures_per_s": 0.0,
+          "p50_ms": 10.0,
+          "p95_ms": 13.0,
+          "p99_ms": 13.0
+        },
+        {
+          "type": "PATCH",
+          "name": "PATCH /api/v1/bookings/[id]",
+          "requests": 5,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 21.0,
+          "avg_ms": 21.53,
+          "min_ms": 18.72319999984029,
+          "max_ms": 26.868400000012116,
+          "rps": 0.18,
+          "failures_per_s": 0.0,
+          "p50_ms": 21.0,
+          "p95_ms": 27.0,
+          "p99_ms": 27.0
+        },
+        {
+          "type": "POST",
+          "name": "POST /api/v1/bookings",
+          "requests": 5,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 38.0,
+          "avg_ms": 40.03,
+          "min_ms": 30.809999999974025,
+          "max_ms": 52.078700000038225,
+          "rps": 0.18,
+          "failures_per_s": 0.0,
+          "p50_ms": 38.0,
+          "p95_ms": 52.0,
+          "p99_ms": 52.0
+        }
+      ],
+      "category_totals": {
+        "success": 133
+      },
+      "breakdown": [
+        {
+          "endpoint": "GET /api/v1/hotels",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 32
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 23
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 26
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 35
+        },
+        {
+          "endpoint": "GET /api/v1/rooms/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 7
+        },
+        {
+          "endpoint": "PATCH /api/v1/bookings/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 5
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 201,
+          "category": "success",
+          "problem_code": "",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "name": "tier_10u_60s",
+      "warmup_only": false,
+      "users": 10,
+      "spawn_rate": 5,
+      "run_time": "60s",
+      "day_offset": 200,
+      "started_at_utc": "2026-12-14T07:04:43.175249+00:00",
+      "locust_exit_code": 0,
+      "aggregated": {
+        "type": "",
+        "name": "Aggregated",
+        "requests": 565,
+        "failures": 0,
+        "error_rate_pct": 0.0,
+        "median_ms": 20.0,
+        "avg_ms": 21.2,
+        "min_ms": 8.211800000026415,
+        "max_ms": 84.29449999994176,
+        "rps": 9.67,
+        "failures_per_s": 0.0,
+        "p50_ms": 20.0,
+        "p95_ms": 46.0,
+        "p99_ms": 74.0
+      },
+      "endpoints": [
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels",
+          "requests": 123,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 12.0,
+          "avg_ms": 14.17,
+          "min_ms": 8.322300000145333,
+          "max_ms": 57.8998999999385,
+          "rps": 2.11,
+          "failures_per_s": 0.0,
+          "p50_ms": 12.0,
+          "p95_ms": 29.0,
+          "p99_ms": 54.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels [availability]",
+          "requests": 79,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 24.0,
+          "avg_ms": 26.55,
+          "min_ms": 18.504299999904106,
+          "max_ms": 83.2505000000765,
+          "rps": 1.35,
+          "failures_per_s": 0.0,
+          "p50_ms": 24.0,
+          "p95_ms": 37.0,
+          "p99_ms": 83.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]",
+          "requests": 118,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 12.0,
+          "avg_ms": 14.24,
+          "min_ms": 8.211800000026415,
+          "max_ms": 63.116599999830214,
+          "rps": 2.02,
+          "failures_per_s": 0.0,
+          "p50_ms": 12.0,
+          "p95_ms": 35.0,
+          "p99_ms": 55.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "requests": 168,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 24.0,
+          "avg_ms": 27.67,
+          "min_ms": 17.48179999981403,
+          "max_ms": 84.29449999994176,
+          "rps": 2.88,
+          "failures_per_s": 0.0,
+          "p50_ms": 24.0,
+          "p95_ms": 58.0,
+          "p99_ms": 82.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/rooms/[id]",
+          "requests": 31,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 11.0,
+          "avg_ms": 12.64,
+          "min_ms": 8.800299999847994,
+          "max_ms": 24.085500000182947,
+          "rps": 0.53,
+          "failures_per_s": 0.0,
+          "p50_ms": 11.0,
+          "p95_ms": 19.0,
+          "p99_ms": 24.0
+        },
+        {
+          "type": "PATCH",
+          "name": "PATCH /api/v1/bookings/[id]",
+          "requests": 23,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 20.0,
+          "avg_ms": 20.3,
+          "min_ms": 16.256600000133403,
+          "max_ms": 26.552499999979773,
+          "rps": 0.39,
+          "failures_per_s": 0.0,
+          "p50_ms": 20.0,
+          "p95_ms": 26.0,
+          "p99_ms": 27.0
+        },
+        {
+          "type": "POST",
+          "name": "POST /api/v1/bookings",
+          "requests": 23,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 41.0,
+          "avg_ms": 41.21,
+          "min_ms": 27.162500000031287,
+          "max_ms": 58.92539999990731,
+          "rps": 0.39,
+          "failures_per_s": 0.0,
+          "p50_ms": 41.0,
+          "p95_ms": 56.0,
+          "p99_ms": 59.0
+        }
+      ],
+      "category_totals": {
+        "success": 565
+      },
+      "breakdown": [
+        {
+          "endpoint": "GET /api/v1/hotels",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 123
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 79
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 118
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 168
+        },
+        {
+          "endpoint": "GET /api/v1/rooms/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 31
+        },
+        {
+          "endpoint": "PATCH /api/v1/bookings/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 23
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 201,
+          "category": "success",
+          "problem_code": "",
+          "count": 23
+        }
+      ]
+    },
+    {
+      "name": "tier_50u_120s_run1",
+      "warmup_only": false,
+      "users": 50,
+      "spawn_rate": 10,
+      "run_time": "120s",
+      "day_offset": 400,
+      "started_at_utc": "2026-12-14T07:05:54.946180+00:00",
+      "locust_exit_code": 0,
+      "aggregated": {
+        "type": "",
+        "name": "Aggregated",
+        "requests": 5566,
+        "failures": 2,
+        "error_rate_pct": 0.04,
+        "median_ms": 33.0,
+        "avg_ms": 80.14,
+        "min_ms": 7.925200000045152,
+        "max_ms": 2271.769899999981,
+        "rps": 46.82,
+        "failures_per_s": 0.02,
+        "p50_ms": 33.0,
+        "p95_ms": 290.0,
+        "p99_ms": 890.0
+      },
+      "endpoints": [
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels",
+          "requests": 1403,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 23.0,
+          "avg_ms": 71.09,
+          "min_ms": 7.925200000045152,
+          "max_ms": 2075.3310999998575,
+          "rps": 11.8,
+          "failures_per_s": 0.0,
+          "p50_ms": 23.0,
+          "p95_ms": 290.0,
+          "p99_ms": 830.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels [availability]",
+          "requests": 821,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 46.0,
+          "avg_ms": 105.76,
+          "min_ms": 17.41149999998015,
+          "max_ms": 2200.2350999998725,
+          "rps": 6.91,
+          "failures_per_s": 0.0,
+          "p50_ms": 46.0,
+          "p95_ms": 410.0,
+          "p99_ms": 1400.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]",
+          "requests": 1143,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 21.0,
+          "avg_ms": 57.65,
+          "min_ms": 8.166099999925791,
+          "max_ms": 2111.4955999998983,
+          "rps": 9.62,
+          "failures_per_s": 0.0,
+          "p50_ms": 21.0,
+          "p95_ms": 250.0,
+          "p99_ms": 800.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "requests": 1339,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 45.0,
+          "avg_ms": 99.65,
+          "min_ms": 16.63460000008854,
+          "max_ms": 2231.5532000000076,
+          "rps": 11.26,
+          "failures_per_s": 0.0,
+          "p50_ms": 45.0,
+          "p95_ms": 390.0,
+          "p99_ms": 1400.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/rooms/[id]",
+          "requests": 292,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 22.0,
+          "avg_ms": 49.62,
+          "min_ms": 8.660500000132743,
+          "max_ms": 866.8069000000287,
+          "rps": 2.46,
+          "failures_per_s": 0.0,
+          "p50_ms": 22.0,
+          "p95_ms": 250.0,
+          "p99_ms": 750.0
+        },
+        {
+          "type": "PATCH",
+          "name": "PATCH /api/v1/bookings/[id]",
+          "requests": 283,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 30.0,
+          "avg_ms": 35.59,
+          "min_ms": 15.865800000028685,
+          "max_ms": 195.49080000001595,
+          "rps": 2.38,
+          "failures_per_s": 0.0,
+          "p50_ms": 30.0,
+          "p95_ms": 66.0,
+          "p99_ms": 160.0
+        },
+        {
+          "type": "POST",
+          "name": "POST /api/v1/bookings",
+          "requests": 285,
+          "failures": 2,
+          "error_rate_pct": 0.7,
+          "median_ms": 56.0,
+          "avg_ms": 124.81,
+          "min_ms": 27.372600000035163,
+          "max_ms": 2271.769899999981,
+          "rps": 2.4,
+          "failures_per_s": 0.02,
+          "p50_ms": 56.0,
+          "p95_ms": 260.0,
+          "p99_ms": 2200.0
+        }
+      ],
+      "category_totals": {
+        "success": 5564,
+        "system_error": 2
+      },
+      "breakdown": [
+        {
+          "endpoint": "GET /api/v1/hotels",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1403
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 821
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1143
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1339
+        },
+        {
+          "endpoint": "GET /api/v1/rooms/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 292
+        },
+        {
+          "endpoint": "PATCH /api/v1/bookings/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 283
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 201,
+          "category": "success",
+          "problem_code": "",
+          "count": 283
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 503,
+          "category": "system_error",
+          "problem_code": "DEPENDENCY_UNAVAILABLE",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "tier_50u_120s_run2",
+      "warmup_only": false,
+      "users": 50,
+      "spawn_rate": 10,
+      "run_time": "120s",
+      "day_offset": 800,
+      "started_at_utc": "2026-12-14T07:08:06.981475+00:00",
+      "locust_exit_code": 0,
+      "aggregated": {
+        "type": "",
+        "name": "Aggregated",
+        "requests": 5595,
+        "failures": 0,
+        "error_rate_pct": 0.0,
+        "median_ms": 31.0,
+        "avg_ms": 61.95,
+        "min_ms": 7.494299999962095,
+        "max_ms": 669.6335999999974,
+        "rps": 47.51,
+        "failures_per_s": 0.0,
+        "p50_ms": 31.0,
+        "p95_ms": 250.0,
+        "p99_ms": 460.0
+      },
+      "endpoints": [
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels",
+          "requests": 1417,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 20.0,
+          "avg_ms": 47.22,
+          "min_ms": 7.494299999962095,
+          "max_ms": 590.6251999999768,
+          "rps": 12.03,
+          "failures_per_s": 0.0,
+          "p50_ms": 20.0,
+          "p95_ms": 190.0,
+          "p99_ms": 390.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels [availability]",
+          "requests": 850,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 41.0,
+          "avg_ms": 78.14,
+          "min_ms": 17.20400000021982,
+          "max_ms": 613.6468999998215,
+          "rps": 7.22,
+          "failures_per_s": 0.0,
+          "p50_ms": 41.0,
+          "p95_ms": 320.0,
+          "p99_ms": 480.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]",
+          "requests": 1094,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 20.0,
+          "avg_ms": 46.37,
+          "min_ms": 7.614500000272528,
+          "max_ms": 556.732799999736,
+          "rps": 9.29,
+          "failures_per_s": 0.0,
+          "p50_ms": 20.0,
+          "p95_ms": 200.0,
+          "p99_ms": 390.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "requests": 1446,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 41.0,
+          "avg_ms": 77.97,
+          "min_ms": 16.090599999870392,
+          "max_ms": 669.6335999999974,
+          "rps": 12.28,
+          "failures_per_s": 0.0,
+          "p50_ms": 41.0,
+          "p95_ms": 290.0,
+          "p99_ms": 500.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/rooms/[id]",
+          "requests": 245,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 21.0,
+          "avg_ms": 44.48,
+          "min_ms": 8.39689999975235,
+          "max_ms": 556.1879000001682,
+          "rps": 2.08,
+          "failures_per_s": 0.0,
+          "p50_ms": 21.0,
+          "p95_ms": 200.0,
+          "p99_ms": 420.0
+        },
+        {
+          "type": "PATCH",
+          "name": "PATCH /api/v1/bookings/[id]",
+          "requests": 271,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 28.0,
+          "avg_ms": 41.42,
+          "min_ms": 15.237699999943288,
+          "max_ms": 205.81489999995028,
+          "rps": 2.3,
+          "failures_per_s": 0.0,
+          "p50_ms": 28.0,
+          "p95_ms": 110.0,
+          "p99_ms": 170.0
+        },
+        {
+          "type": "POST",
+          "name": "POST /api/v1/bookings",
+          "requests": 272,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 58.0,
+          "avg_ms": 101.87,
+          "min_ms": 26.18960000017978,
+          "max_ms": 660.2396000002955,
+          "rps": 2.31,
+          "failures_per_s": 0.0,
+          "p50_ms": 58.0,
+          "p95_ms": 340.0,
+          "p99_ms": 510.0
+        }
+      ],
+      "category_totals": {
+        "success": 5621
+      },
+      "breakdown": [
+        {
+          "endpoint": "GET /api/v1/hotels",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1422
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 861
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1097
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1449
+        },
+        {
+          "endpoint": "GET /api/v1/rooms/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 248
+        },
+        {
+          "endpoint": "PATCH /api/v1/bookings/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 272
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 201,
+          "category": "success",
+          "problem_code": "",
+          "count": 272
+        }
+      ]
+    },
+    {
+      "name": "tier_100u_120s",
+      "warmup_only": false,
+      "users": 100,
+      "spawn_rate": 20,
+      "run_time": "120s",
+      "day_offset": 1200,
+      "started_at_utc": "2026-12-14T07:10:20.079924+00:00",
+      "locust_exit_code": 0,
+      "aggregated": {
+        "type": "",
+        "name": "Aggregated",
+        "requests": 7599,
+        "failures": 65,
+        "error_rate_pct": 0.86,
+        "median_ms": 210.0,
+        "avg_ms": 554.08,
+        "min_ms": 8.858799999870826,
+        "max_ms": 6036.0897999999,
+        "rps": 64.07,
+        "failures_per_s": 0.55,
+        "p50_ms": 210.0,
+        "p95_ms": 2300.0,
+        "p99_ms": 5400.0
+      },
+      "endpoints": [
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels",
+          "requests": 1790,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 200.0,
+          "avg_ms": 556.4,
+          "min_ms": 8.858799999870826,
+          "max_ms": 5921.919200000048,
+          "rps": 15.09,
+          "failures_per_s": 0.0,
+          "p50_ms": 200.0,
+          "p95_ms": 3200.0,
+          "p99_ms": 5700.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels [availability]",
+          "requests": 1141,
+          "failures": 3,
+          "error_rate_pct": 0.26,
+          "median_ms": 250.0,
+          "avg_ms": 622.15,
+          "min_ms": 19.388600000183942,
+          "max_ms": 5900.326000000405,
+          "rps": 9.62,
+          "failures_per_s": 0.03,
+          "p50_ms": 250.0,
+          "p95_ms": 2300.0,
+          "p99_ms": 4100.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]",
+          "requests": 1542,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 200.0,
+          "avg_ms": 517.44,
+          "min_ms": 9.113300000080926,
+          "max_ms": 5845.863999999892,
+          "rps": 13.0,
+          "failures_per_s": 0.0,
+          "p50_ms": 200.0,
+          "p95_ms": 2200.0,
+          "p99_ms": 4000.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "requests": 1978,
+          "failures": 3,
+          "error_rate_pct": 0.15,
+          "median_ms": 240.0,
+          "avg_ms": 617.15,
+          "min_ms": 19.674900000154594,
+          "max_ms": 6036.0897999999,
+          "rps": 16.68,
+          "failures_per_s": 0.03,
+          "p50_ms": 240.0,
+          "p95_ms": 3600.0,
+          "p99_ms": 5700.0
+        },
+        {
+          "type": "GET",
+          "name": "GET /api/v1/rooms/[id]",
+          "requests": 395,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 200.0,
+          "avg_ms": 482.68,
+          "min_ms": 11.433000000124593,
+          "max_ms": 5915.271700000176,
+          "rps": 3.33,
+          "failures_per_s": 0.0,
+          "p50_ms": 200.0,
+          "p95_ms": 2200.0,
+          "p99_ms": 5600.0
+        },
+        {
+          "type": "PATCH",
+          "name": "PATCH /api/v1/bookings/[id]",
+          "requests": 347,
+          "failures": 0,
+          "error_rate_pct": 0.0,
+          "median_ms": 39.0,
+          "avg_ms": 63.91,
+          "min_ms": 16.0516999999345,
+          "max_ms": 1981.1859999999797,
+          "rps": 2.93,
+          "failures_per_s": 0.0,
+          "p50_ms": 39.0,
+          "p95_ms": 79.0,
+          "p99_ms": 1800.0
+        },
+        {
+          "type": "POST",
+          "name": "POST /api/v1/bookings",
+          "requests": 406,
+          "failures": 59,
+          "error_rate_pct": 14.53,
+          "median_ms": 260.0,
+          "avg_ms": 672.79,
+          "min_ms": 27.5179999998727,
+          "max_ms": 5211.547299999893,
+          "rps": 3.42,
+          "failures_per_s": 0.5,
+          "p50_ms": 260.0,
+          "p95_ms": 2900.0,
+          "p99_ms": 3900.0
+        }
+      ],
+      "category_totals": {
+        "success": 7574,
+        "system_error": 65
+      },
+      "breakdown": [
+        {
+          "endpoint": "GET /api/v1/hotels",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1800
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1147
+        },
+        {
+          "endpoint": "GET /api/v1/hotels [availability]",
+          "status_code": 503,
+          "category": "system_error",
+          "problem_code": "DEPENDENCY_UNAVAILABLE",
+          "count": 3
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1547
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 1986
+        },
+        {
+          "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+          "status_code": 503,
+          "category": "system_error",
+          "problem_code": "DEPENDENCY_UNAVAILABLE",
+          "count": 3
+        },
+        {
+          "endpoint": "GET /api/v1/rooms/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 398
+        },
+        {
+          "endpoint": "PATCH /api/v1/bookings/[id]",
+          "status_code": 200,
+          "category": "success",
+          "problem_code": "",
+          "count": 348
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 201,
+          "category": "success",
+          "problem_code": "",
+          "count": 348
+        },
+        {
+          "endpoint": "POST /api/v1/bookings",
+          "status_code": 503,
+          "category": "system_error",
+          "problem_code": "DEPENDENCY_UNAVAILABLE",
+          "count": 59
+        }
+      ]
+    }
+  ],
+  "conflict_probe": {
+    "threads": 10,
+    "room_id": "20000000-0000-4000-8000-000000000001",
+    "check_in": "2033-10-18",
+    "check_out": "2033-10-19",
+    "outcomes": [
+      {
+        "status": 201,
+        "code": "CREATED",
+        "count": 1
+      },
+      {
+        "status": 409,
+        "code": "BOOKING_OVERLAP",
+        "count": 9
+      }
+    ],
+    "created_count": 1,
+    "cleanup_cancelled_statuses": [
+      200
+    ],
+    "business_conflict_409_count": 9,
+    "system_error_count": 0
+  }
+}

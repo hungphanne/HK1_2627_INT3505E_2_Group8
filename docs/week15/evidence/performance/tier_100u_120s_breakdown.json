@@ -1,0 +1,84 @@
+{
+  "host": "http://127.0.0.1:18088",
+  "wait_time_seconds": [
+    0.5,
+    1.5
+  ],
+  "day_offset": 1200,
+  "category_totals": {
+    "success": 7574,
+    "system_error": 65
+  },
+  "breakdown": [
+    {
+      "endpoint": "GET /api/v1/hotels",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 1800
+    },
+    {
+      "endpoint": "GET /api/v1/hotels [availability]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 1147
+    },
+    {
+      "endpoint": "GET /api/v1/hotels [availability]",
+      "status_code": 503,
+      "category": "system_error",
+      "problem_code": "DEPENDENCY_UNAVAILABLE",
+      "count": 3
+    },
+    {
+      "endpoint": "GET /api/v1/hotels/[id]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 1547
+    },
+    {
+      "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 1986
+    },
+    {
+      "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+      "status_code": 503,
+      "category": "system_error",
+      "problem_code": "DEPENDENCY_UNAVAILABLE",
+      "count": 3
+    },
+    {
+      "endpoint": "GET /api/v1/rooms/[id]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 398
+    },
+    {
+      "endpoint": "PATCH /api/v1/bookings/[id]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 348
+    },
+    {
+      "endpoint": "POST /api/v1/bookings",
+      "status_code": 201,
+      "category": "success",
+      "problem_code": "",
+      "count": 348
+    },
+    {
+      "endpoint": "POST /api/v1/bookings",
+      "status_code": 503,
+      "category": "system_error",
+      "problem_code": "DEPENDENCY_UNAVAILABLE",
+      "count": 59
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,GET /api/v1/hotels [availability],CatchResponseError('HTTP 503 (DEPENDENCY_UNAVAILABLE)'),3,2026-12-14T07:12:17Z,2026-12-14T07:12:17Z
+GET,GET /api/v1/hotels/[id]/rooms [availability],CatchResponseError('HTTP 503 (DEPENDENCY_UNAVAILABLE)'),3,2026-12-14T07:11:11Z,2026-12-14T07:12:19Z
+POST,POST /api/v1/bookings,CatchResponseError('HTTP 503 (DEPENDENCY_UNAVAILABLE)'),59,2026-12-14T07:10:33Z,2026-12-14T07:12:19Z

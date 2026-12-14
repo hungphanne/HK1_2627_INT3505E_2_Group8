@@ -1,0 +1,27 @@
+﻿Timestamp_UTC=2026-12-14T06:47:16.8785678Z
+Branch=feat/w15-performance
+Baseline_SHA=3aba9e168e4300c3f710efef79f593731606b2fc
+Host_OS=Microsoft Windows NT 10.0.26300.0
+Host_CPU=AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx   (Cores=4, Logical=8)
+Host_RAM_GB=5.95
+DockerServer=29.9.2 | CPUs=8 | MemBytes=3021643776 | OS=Docker Desktop | Arch=x86_64
+Docker Compose version v5.6.1
+Python 3.13.12
+locust 2.47.0 from D:\_UET 2026-2027\SOA\HotelGenie\.venv\Lib\site-packages\locust (Python 3.13.12)
+Compose_Project=hotelgenie-w15-perf
+Gateway_URL=http://127.0.0.1:18088 (loopback)
+Preflight_Healthz=200 | Preflight_Hotels=200
+Seed_And_Provider=DEMO_SEED=1 (2 hotels, 8 rooms), AI_PROVIDER=fake, PLACES_PROVIDER=seed (no live Gemini/OSM)
+Pre_Run_Cleanup_Note=Stopped 5 idle unhealthy containers from prior project hotelgenie-phase2-team without removing containers or volumes.
+
+--- Compose ps -a ---
+NAME                                    IMAGE                                 COMMAND                  SERVICE           CREATED          STATUS                      PORTS
+hotelgenie-w15-perf-ai-service-1        hotelgenie-w15-perf-ai-service        "gunicorn --bind 0.0…"   ai-service        53 seconds ago   Up 39 seconds (healthy)     
+hotelgenie-w15-perf-auth-service-1      hotelgenie-w15-perf-auth-service      "gunicorn --bind 0.0…"   auth-service      53 seconds ago   Up 40 seconds (healthy)     
+hotelgenie-w15-perf-booking-service-1   hotelgenie-w15-perf-booking-service   "gunicorn --bind 0.0…"   booking-service   53 seconds ago   Up 38 seconds (healthy)     
+hotelgenie-w15-perf-gateway-1           nginx:1.28-alpine                     "/docker-entrypoint.…"   gateway           52 seconds ago   Up 31 seconds (healthy)     127.0.0.1:18088->8080/tcp
+hotelgenie-w15-perf-hotel-service-1     hotelgenie-w15-perf-hotel-service     "gunicorn --bind 0.0…"   hotel-service     53 seconds ago   Up 40 seconds (healthy)     
+hotelgenie-w15-perf-migrate-1           hotelgenie-w15-perf-migrate           "python migrate.py"      migrate           54 seconds ago   Exited (0) 41 seconds ago   
+hotelgenie-w15-perf-postgres-1          postgres:16-alpine                    "docker-entrypoint.s…"   postgres          55 seconds ago   Up 50 seconds (healthy)     5432/tcp
+hotelgenie-w15-perf-redis-1             redis:7-alpine                        "docker-entrypoint.s…"   redis             55 seconds ago   Up 51 seconds (healthy)     6379/tcp
+hotelgenie-w15-perf-review-service-1    hotelgenie-w15-perf-review-service    "gunicorn --bind 0.0…"   review-service    53 seconds ago   Up 39 seconds (healthy)     
