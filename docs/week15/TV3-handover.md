@@ -8,18 +8,18 @@
   - Tạo script probe tranh chấp đồng thời (`verify_conflict_probe.py`) kiểm chứng 10 luồng đặt trùng cùng phòng/ngày.
   - Tạo runner tự động (`run_perf_suite.py`) dựng báo cáo CSV, HTML, `docker stats` snapshot, breakdown JSON và `summary.json`.
   - Chạy toàn bộ chuỗi đo trên stack Docker Compose cô lập `hotelgenie-w15-perf` (Warm-up `10u/20s`, Smoke `5u/30s`, `10u/60s`, `50u/120s` × 2 lần lặp, `100u/120s`, Conflict Probe) và xác minh lại lệnh live demo `10u/30s`.
-  - Viết báo cáo đầy đủ [performance-test-report.md](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/performance-test-report.md) kèm phân tích điểm nghẽn (tách rõ quan sát vs giả thuyết), đề xuất cải tiến, hướng dẫn live demo cho TV1 và 5 câu hỏi bảo vệ.
+  - Viết báo cáo đầy đủ [performance-test-report.md] kèm phân tích điểm nghẽn (tách rõ quan sát vs giả thuyết), đề xuất cải tiến, hướng dẫn live demo cho TV1 và 5 câu hỏi bảo vệ.
 - **Việc chưa xong / blocker:**
   - Chưa mở PR vào `project` (giữ ở nhánh `feat/w15-performance` để nhóm review).
   - Chưa trực tiếp buổi hướng dẫn chạy thử cùng TV1 (cần TV3/nhóm tự chạy cùng TV1 theo mục 7 báo cáo trước khi chốt bảo vệ).
   - Mức `200 users` chủ động không chạy vì máy đo có `5.95 GB` RAM host (`2.814 GiB` RAM Docker VM) và hệ thống đã bão hòa ở `100 users`.
 - **File và hàm quan trọng (đường dẫn + giải thích):**
-  - [tests/performance/requirements.txt](file:///d:/_UET%202026-2027/SOA/HotelGenie/tests/performance/requirements.txt) — Khóa phiên bản `locust==2.47.0`.
-  - [tests/performance/locustfile.py](file:///d:/_UET%202026-2027/SOA/HotelGenie/tests/performance/locustfile.py) — Chứa `_ensure_auth_pool()`, `_allocate_unique_slot()`, `_handle_response()`, `on_test_start()`, `on_quitting()`, và lớp `HotelGenieUser` với 6 tác vụ mô phỏng workload.
-  - [tests/performance/verify_conflict_probe.py](file:///d:/_UET%202026-2027/SOA/HotelGenie/tests/performance/verify_conflict_probe.py) — Chứa `main()` bắn 10 thread đồng thời qua `Barrier(10)` vào cùng phòng/ngày để xác minh `1 × 201` và `9 × 409 BOOKING_OVERLAP`.
-  - [tests/performance/run_perf_suite.py](file:///d:/_UET%202026-2027/SOA/HotelGenie/tests/performance/run_perf_suite.py) — Chứa `_preflight()`, `_capture_docker_stats()`, `_parse_stats_csv()`, `_run_tier()`, `main()` điều phối các mode `full` / `smoke` / `live-demo`.
-  - [tests/performance/README.md](file:///d:/_UET%202026-2027/SOA/HotelGenie/tests/performance/README.md) — Hướng dẫn cài đặt, chạy full benchmark, chạy live demo Web UI và dọn dẹp stack.
-  - [docs/week15/performance-test-report.md](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/performance-test-report.md) — Báo cáo kiểm thử hiệu năng TV3 hoàn chỉnh.
+  - [tests/performance/requirements.txt] — Khóa phiên bản `locust==2.47.0`.
+  - [tests/performance/locustfile.py] — Chứa `_ensure_auth_pool()`, `_allocate_unique_slot()`, `_handle_response()`, `on_test_start()`, `on_quitting()`, và lớp `HotelGenieUser` với 6 tác vụ mô phỏng workload.
+  - [tests/performance/verify_conflict_probe.py] — Chứa `main()` bắn 10 thread đồng thời qua `Barrier(10)` vào cùng phòng/ngày để xác minh `1 × 201` và `9 × 409 BOOKING_OVERLAP`.
+  - [tests/performance/run_perf_suite.py] — Chứa `_preflight()`, `_capture_docker_stats()`, `_parse_stats_csv()`, `_run_tier()`, `main()` điều phối các mode `full` / `smoke` / `live-demo`.
+  - [tests/performance/README.md] — Hướng dẫn cài đặt, chạy full benchmark, chạy live demo Web UI và dọn dẹp stack.
+  - [docs/week15/performance-test-report.md] — Báo cáo kiểm thử hiệu năng TV3 hoàn chỉnh.
 - **Lệnh chạy từ repository root (đã thử):**
   - Cài phụ thuộc: `.\.venv\Scripts\python.exe -m pip install -r tests/performance/requirements.txt`
   - Dựng stack test cô lập:
@@ -58,11 +58,11 @@
   - `Conflict Probe (10 threads)`: **PASS** — `1 × 201 CREATED`, `9 × 409 BOOKING_OVERLAP`, `0` lỗi hệ thống, hủy sạch `200`.
   - `Live Demo verification (10u/30s)`: **PASS** — 254 reqs, 0 lỗi (0.00%), `9.07 req/s`, `p50=18.0ms`, `p95=37.0ms`.
 - **Evidence (đường dẫn hoặc link):**
-  - [docs/week15/performance-test-report.md](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/performance-test-report.md)
-  - [docs/week15/evidence/performance/environment.txt](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/evidence/performance/environment.txt)
-  - [docs/week15/evidence/performance/summary.json](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/evidence/performance/summary.json)
-  - [docs/week15/evidence/performance/conflict_probe.json](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/evidence/performance/conflict_probe.json)
-  - Các file CSV, HTML, raw `.txt`, `_breakdown.json` và `docker_stats_*.txt` trong [docs/week15/evidence/performance/](file:///d:/_UET%202026-2027/SOA/HotelGenie/docs/week15/evidence/performance).
+  - [docs/week15/performance-test-report.md]
+  - [docs/week15/evidence/performance/environment.txt]
+  - [docs/week15/evidence/performance/summary.json]
+  - [docs/week15/evidence/performance/conflict_probe.json]
+  - Các file CSV, HTML, raw `.txt`, `_breakdown.json` và `docker_stats_*.txt` trong [docs/week15/evidence/performance/].
 - **Hạn chế / khuyến nghị:**
   - Seed chỉ có 2 khách sạn / 8 phòng và Locust chạy chung máy host với Docker qua loopback, nên **không** dùng số liệu này để kết luận năng lực production.
   - Đề xuất tối ưu (chỉ đề xuất, chưa sửa code trong phạm vi đo baseline): tăng Gunicorn workers cho `hotel-service` và `booking-service`, đưa `room_snapshot()` ra ngoài `db.session.begin()`, bổ sung HTTP connection pool nội bộ trong `services/shared/internal.py` và `keepalive` trong `gateway/nginx.conf`.
