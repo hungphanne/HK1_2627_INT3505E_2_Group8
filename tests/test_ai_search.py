@@ -28,7 +28,13 @@ except ModuleNotFoundError:
 from app.adapters.gemini_fake import FakeGeminiAdapter  # noqa: E402
 from app.adapters import gemini_live  # noqa: E402
 from app.clients.hotel_client import HttpHotelClient  # noqa: E402
-from app.ports import AIProviderResponseError, DependencyUnavailableError  # noqa: E402
+from app.ports import (  # noqa: E402
+    AIProviderRateLimitError,
+    AIProviderResponseError,
+    AIProviderTimeoutError,
+    AIProviderUnavailableError,
+    DependencyUnavailableError,
+)
 from app.services.search_service import (  # noqa: E402
     search_rooms_natural_language,
     validate_and_normalize_filters,
@@ -180,6 +186,13 @@ def test_eval_cases_with_fake_adapter():
 def test_validate_and_normalize_filters_rejects_invalid_ai_output(bad_filters):
     with pytest.raises(AIProviderResponseError):
         validate_and_normalize_filters(bad_filters)
+
+
+@pytest.mark.parametrize("field", ["min_price_vnd", "max_price_vnd"])
+@pytest.mark.parametrize("value", [True, -1, 1.5])
+def test_ai_price_filters_reject_non_integer_and_negative_values(field, value):
+    with pytest.raises(AIProviderResponseError):
+        validate_and_normalize_filters({"city": "Đà Nẵng", field: value})
 
 
 @pytest.mark.parametrize(
@@ -412,3 +425,101 @@ def test_search_hotel_calls_share_remaining_deadline(monkeypatch):
     with pytest.raises(DependencyUnavailableError):
         client.list_hotel_rooms("hotel-id", {})
     assert timeouts == [3.0]
+
+
+def _create_search_test_app(gemini_adapter=None, hotel_client=None, config=None):
+    from flask import Flask
+
+    from app.api.routes import search_hotels_natural_language
+    from shared.http import configure_http, problem
+    from shared.validation import InputError
+
+    app = Flask(__name__)
+    configure_http(app, "ai-service")
+
+    @app.errorhandler(InputError)
+    def invalid_input(error):
+        return problem(error.status, error.code, error.detail)
+
+    app.add_url_rule("/api/v1/ai/searches", view_func=search_hotels_natural_language, methods=["POST"])
+    app.config["AI_PROVIDER"] = "fake"
+    if config:
+        app.config.update(config)
+    if gemini_adapter is not None:
+        app.extensions["gemini_adapter"] = gemini_adapter
+    if hotel_client is not None:
+        app.extensions["hotel_client"] = hotel_client
+    return app
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_status", "expected_code"),
+    [
+        ({}, 400, "INVALID_REQUEST"),
+        ({"prompt": "   "}, 400, "INVALID_REQUEST"),
+        ({"prompt": 123}, 400, "INVALID_REQUEST"),
+        ({"prompt": "Tìm phòng Đà Nẵng", "extra": True}, 400, "INVALID_REQUEST"),
+        ({"prompt": "a" * 1001}, 422, "VALIDATION_ERROR"),
+    ],
+)
+def test_search_route_rejects_invalid_prompt_and_payload(payload, expected_status, expected_code):
+    app = _create_search_test_app(gemini_adapter=FakeGeminiAdapter(), hotel_client=StubHotelClient())
+    response = app.test_client().post("/api/v1/ai/searches", json=payload)
+    assert response.status_code == expected_status
+    assert response.mimetype == "application/problem+json"
+    body = response.get_json()
+    assert body["status"] == expected_status
+    assert body["code"] == expected_code
+    assert body["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_search_route_accepts_prompt_at_max_length_boundary():
+    prefix = "Tìm phòng ở Đà Nẵng cho 2 người ngày mai "
+    prompt = prefix + ("a" * (1000 - len(prefix)))
+    assert len(prompt) == 1000
+    app = _create_search_test_app(gemini_adapter=FakeGeminiAdapter(), hotel_client=StubHotelClient())
+    response = app.test_client().post("/api/v1/ai/searches", json={"prompt": prompt})
+    assert response.status_code == 200
+    assert response.mimetype == "application/json"
+    _load_openapi_response_validator().validate(response.get_json())
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_status", "expected_code", "retry_after"),
+    [
+        (AIProviderRateLimitError("rate limited"), 429, "AI_RATE_LIMITED", "5"),
+        (AIProviderTimeoutError("timed out"), 504, "AI_PROVIDER_TIMEOUT", None),
+        (AIProviderUnavailableError("unavailable"), 503, "AI_PROVIDER_UNAVAILABLE", None),
+        (AIProviderResponseError("invalid json"), 502, "AI_PROVIDER_ERROR", None),
+        (DependencyUnavailableError("hotel down"), 503, "DEPENDENCY_UNAVAILABLE", None),
+    ],
+)
+def test_search_route_maps_ai_and_dependency_errors(error, expected_status, expected_code, retry_after):
+    class FailingGeminiAdapter:
+        def parse_search_filters(self, prompt: str, reference_date: str) -> dict:
+            raise error
+
+    app = _create_search_test_app(gemini_adapter=FailingGeminiAdapter(), hotel_client=StubHotelClient())
+    response = app.test_client().post(
+        "/api/v1/ai/searches", json={"prompt": "Tìm phòng ở Đà Nẵng cho 2 người ngày mai"}
+    )
+    assert response.status_code == expected_status
+    assert response.mimetype == "application/problem+json"
+    body = response.get_json()
+    assert body["status"] == expected_status
+    assert body["code"] == expected_code
+    assert body["request_id"] == response.headers["X-Request-ID"]
+    if retry_after is not None:
+        assert response.headers.get("Retry-After") == retry_after
+
+
+def test_search_route_rejects_unsupported_ai_provider():
+    app = _create_search_test_app(hotel_client=StubHotelClient(), config={"AI_PROVIDER": "unsupported"})
+    response = app.test_client().post(
+        "/api/v1/ai/searches", json={"prompt": "Tìm phòng ở Đà Nẵng cho 2 người ngày mai"}
+    )
+    assert response.status_code == 503
+    assert response.mimetype == "application/problem+json"
+    body = response.get_json()
+    assert body["code"] == "AI_PROVIDER_UNAVAILABLE"
+    assert body["request_id"] == response.headers["X-Request-ID"]
