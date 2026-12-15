@@ -436,6 +436,62 @@ def test_postgresql_concurrent_booking(catalog, account, same_key):
     http("PATCH", f"{BOOKINGS}/{created['id']}", body=PATCH, token=token)
 
 
+@pytest.mark.parametrize("users", [1, 10])
+@pytest.mark.parametrize("round_no", range(1, 4))
+def test_booking_contention(catalog, users, round_no):
+    _, room = catalog
+    body = stay(room, offset=100 + 10 * users + 3 * round_no)
+    accounts = []
+    for _ in range(users):
+        data = new_account()
+        _, user, _ = http("POST", REGISTER, 201, data)
+        accounts.append((UUID(user["id"]), login(data)))
+    keys = [str(uuid4()) for _ in range(10)]
+    gate = Barrier(10)
+
+    def book(i):
+        gate.wait(timeout=5)
+        return http("POST", BOOKINGS, (201, 409, 500), body, accounts[i % users][1], keys[i])
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        results = list(pool.map(book, range(10)))
+    statuses = [status for status, _, _ in results]
+    print(f"users={users} round={round_no} statuses={statuses}")
+    assert statuses.count(201) == 1
+    winner = statuses.index(201)
+    created = results[winner][1]
+    token = accounts[winner % users][1]
+    _, replay, headers = http("POST", BOOKINGS, 201, body, token, keys[winner])
+    assert replay == created and headers.get("Idempotent-Replayed") == "true"
+    ids = ",".join(f"'{uid}'" for uid, _ in accounts)
+    counts = sql(f"""
+        SELECT (SELECT count(*) FROM booking.bookings WHERE user_id IN ({ids})),
+               (SELECT count(*) FROM booking.idempotency_keys WHERE user_id IN ({ids})),
+               (SELECT count(*) FROM booking.outbox WHERE payload->>'user_id' IN ({ids}));
+    """)
+    print(f"bookings|keys|events={counts}")
+    assert counts == "1|1|1"
+    check_events(created["id"], ["booking.created"])
+    http("PATCH", f"{BOOKINGS}/{created['id']}", body=PATCH, token=token)
+    assert statuses.count(409) == 9
+    assert all(result["code"] == "BOOKING_OVERLAP" for status, result, _ in results if status == 409)
+
+
+def test_concurrent_independent_bookings(catalog, account):
+    hotel, room = catalog
+    _, token = account
+    _, rooms, _ = http("GET", f"{HOTELS}/{hotel['id']}/rooms?guests=2")
+    other = next(item for item in rooms["data"] if item["id"] != room["id"])
+
+    def book(target, offset):
+        return http("POST", BOOKINGS, 201, stay(target, offset), token, str(uuid4()))[1]
+
+    adjacent = pair(lambda: book(room, 60), lambda: book(room, 62))
+    separate = pair(lambda: book(room, 70), lambda: book(other, 70))
+    for created in (*adjacent, *separate):
+        http("PATCH", f"{BOOKINGS}/{created['id']}", body=PATCH, token=token)
+
+
 def test_transaction_rolls_back_if_outbox_fails(catalog, account):
     _, room = catalog
     user, token = account

@@ -15,6 +15,7 @@ from shared.validation import (
 )
 
 BOOKING_PATH = "/api/v1/bookings"
+ROOM_LOCK_NAMESPACE = 0x424F4F4B  # "BOOK" in PostgreSQL's two-int advisory lock space.
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "event_schemas"
 if not SCHEMA_DIR.is_dir():
     SCHEMA_DIR = Path(__file__).resolve().parents[4] / "docs" / "contracts" / "events"
@@ -101,6 +102,8 @@ def create_booking():
 
             booking = booking_type(user_id=g.user_id, room_id=room_id, check_in=start, check_out=end,
                                    guests=guests, price_per_night_vnd=price, total_price_vnd=total)
+            # Lock order: idempotency, then room. Serialize competing GiST inserts until commit/rollback.
+            session.execute(select(func.pg_advisory_xact_lock(ROOM_LOCK_NAMESPACE, func.hashtext(str(room_id)))))
             session.add(booking)
             session.flush()
             result = booking_json(booking)
