@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from test_core_api import (
-    PROJECT, account, catalog, command, http, pair, sql, verify_isolated_gateway,
+    PROJECT, REGISTER, account, catalog, command, http, login, new_account, pair, sql, verify_isolated_gateway,
 )
 
 pytestmark = pytest.mark.skipif(not PROJECT.startswith("hotelgenie-phase2-"),
@@ -40,12 +40,41 @@ def fetch_outbox_event(review_id):
     """))
 
 
+def seed_review_booking(account, catalog, start=-1, end=0, status="confirmed"):
+    user, _ = account
+    _, room = catalog
+    booking_id = uuid4()
+    cancelled = "now()" if status == "cancelled" else "NULL"
+    inserted = sql(f"""
+        WITH hotel_date AS (SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS today)
+        INSERT INTO booking.bookings
+            (id, user_id, room_id, check_in, check_out, guests,
+             price_per_night_vnd, total_price_vnd, status, cancelled_at)
+        SELECT '{booking_id}', '{UUID(user["id"])}', id, today + {start} - days.shift, today + {end} - days.shift, 1,
+               price_per_night_vnd, ({end} - ({start})) * price_per_night_vnd,
+               '{status}', {cancelled}
+        FROM hotel.rooms CROSS JOIN hotel_date
+        CROSS JOIN LATERAL (
+            SELECT shift FROM generate_series(0, {1000 if end <= 0 else 0}) AS shift
+            WHERE NOT EXISTS (
+                SELECT 1 FROM booking.bookings b WHERE b.room_id = hotel.rooms.id
+                  AND b.status = 'confirmed' AND '{status}' = 'confirmed'
+                  AND daterange(b.check_in, b.check_out, '[)') &&
+                      daterange(today + {start} - shift, today + {end} - shift, '[)')
+            ) ORDER BY shift LIMIT 1
+        ) days WHERE id = '{UUID(room["id"])}'
+        RETURNING booking.bookings.id;
+    """)
+    assert inserted == str(booking_id)
+    return inserted
+
+
 def test_review_roundtrip_and_concurrent_replay(account, catalog):
     user, token = account
     hotel, _ = catalog
     path = f"/api/v1/hotels/{hotel['id']}/reviews"
     _, review, _ = http("POST", "/api/v1/reviews", 201, token=token,
-                        body=dict(hotel_id=hotel["id"], rating=5, content="Review integration test"))
+                        body=dict(booking_id=seed_review_booking(account, catalog), hotel_id=hotel["id"], rating=5, content="Review integration test"))
     review_id = UUID(review["id"])
     assert review["user_id"] == user["id"] and review["moderation_status"] == "pending"
     # Query only the new row; the isolated volume may have previous test reviews.
@@ -91,7 +120,7 @@ def test_review_nonapproved_hidden_and_stale_ignored(account, catalog):
     hotel, _ = catalog
     path = f"/api/v1/hotels/{hotel['id']}/reviews"
     _, review, _ = http("POST", "/api/v1/reviews", 201, token=token,
-                        body=dict(hotel_id=hotel["id"], rating=2, content="Needs manual review"))
+                        body=dict(booking_id=seed_review_booking(account, catalog, -3, -2), hotel_id=hotel["id"], rating=2, content="Needs manual review"))
     review_id = UUID(review["id"])
     event = fetch_outbox_event(review_id)
     flagged = moderated_event(review_id, event, moderation_status="flagged",
@@ -112,11 +141,11 @@ def test_review_nonapproved_hidden_and_stale_ignored(account, catalog):
 def test_review_auth_missing_hotel_and_input(account, catalog):
     _, token = account
     hotel, _ = catalog
-    valid_body = dict(hotel_id=hotel["id"], rating=4, content="Test")
+    valid_body = dict(booking_id=str(uuid4()), hotel_id=hotel["id"], rating=4, content="Test")
     http("POST", "/api/v1/reviews", 401, body=valid_body)
     http("POST", "/api/v1/reviews", 401, body=valid_body, token="invalid.jwt.token")
 
-    missing_body = dict(hotel_id=str(uuid4()), rating=4, content="Test")
+    missing_body = {**valid_body, "hotel_id": str(uuid4())}
     http("POST", "/api/v1/reviews", 404, body=missing_body, token=token, code="NOT_FOUND")
     http("GET", f"/api/v1/hotels/{missing_body['hotel_id']}/reviews", 404, code="NOT_FOUND")
 
@@ -126,3 +155,47 @@ def test_review_auth_missing_hotel_and_input(account, catalog):
     http("POST", "/api/v1/reviews", 400, body={**valid_body, "user_id": str(uuid4())}, token=token)
     http("POST", "/api/v1/reviews", 400, body={**valid_body, "hotel_id": "not-a-uuid"}, token=token)
     http("GET", f"/api/v1/hotels/{hotel['id']}/reviews?moderation_status=pending", 400)
+
+def test_booking_eligibility_duplicate_race_and_private_history(account, catalog):
+    hotel, _ = catalog
+    _, token = account
+    other = new_account()
+    http("POST", REGISTER, 201, other)
+    other_token = login(other)
+    valid = seed_review_booking(account, catalog, -5, -4)
+    body = dict(booking_id=valid, hotel_id=hotel["id"], rating=4, content="Verified stay")
+    http("GET", "/api/v1/reviews/me", 401)
+    http("POST", "/api/v1/reviews", 400, token=token,
+         body={key: value for key, value in body.items() if key != "booking_id"})
+    http("POST", "/api/v1/reviews", 409, token=other_token, body=body, code="BOOKING_NOT_ELIGIBLE")
+    _, hotels, _ = http("GET", "/api/v1/hotels")
+    different = next(row["id"] for row in hotels["data"] if row["id"] != hotel["id"])
+    http("POST", "/api/v1/reviews", 409, token=token, body={**body, "hotel_id": different},
+         code="BOOKING_NOT_ELIGIBLE")
+    ineligible = []
+    try:
+        ineligible.append(seed_review_booking(account, catalog, -7, -6, "cancelled"))
+        ineligible.append(seed_review_booking(account, catalog, 40, 41))
+        ineligible.append(seed_review_booking(account, catalog, 0, 1))
+        for booking in [str(uuid4()), *ineligible]:
+            http("POST", "/api/v1/reviews", 409, token=token, body={**body, "booking_id": booking},
+                 code="BOOKING_NOT_ELIGIBLE")
+    finally:
+        for booking in ineligible:
+            sql(f"DELETE FROM booking.bookings WHERE id = '{UUID(booking)}'")
+
+    def submit():
+        return http("POST", "/api/v1/reviews", (201, 409), token=token, body=body)
+
+    first, second = sorted(pair(submit, submit), key=lambda response: response[0])
+    assert (first[0], second[0], second[1]["code"]) == (201, 409, "BOOKING_ALREADY_REVIEWED")
+    assert first[1]["booking_id"] == valid
+    assert sql(f"SELECT count(*) FROM review.reviews WHERE booking_id = '{UUID(valid)}'") == "1"
+    assert sql(f"SELECT count(*) FROM review.outbox WHERE aggregate_id = '{UUID(first[1]['id'])}'") == "1"
+    _, private, headers = http("GET", "/api/v1/reviews/me", token=token)
+    assert private["data"] == [first[1]]
+    assert headers["Cache-Control"] == "private, no-store"
+    _, other_history, _ = http("GET", "/api/v1/reviews/me", token=other_token)
+    assert other_history["data"] == []
+    _, public, _ = http("GET", f"/api/v1/hotels/{hotel['id']}/reviews", token=other_token)
+    assert first[1]["id"] not in {row["id"] for row in public["data"]}

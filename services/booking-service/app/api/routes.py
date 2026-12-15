@@ -188,7 +188,27 @@ def availability():
     return jsonify(available_room_ids=[str(room_id) for room_id in ids if room_id not in occupied])
 
 
+def review_eligibility(booking_id):
+    booking_id = resource_id(booking_id)
+    body = body_fields("user_id", "hotel_id")
+    user_id = resource_id(body["user_id"], 400)
+    hotel_id = resource_id(body["hotel_id"], 400)
+    db = current_app.extensions["data"]
+    model = db.orm["Booking"]
+    with db.session() as session:
+        room_id = session.scalar(select(model.room_id).where(
+            model.id == booking_id, model.user_id == user_id,
+            model.status == "confirmed", model.check_out <= hotel_today(),
+        ))
+    # Eligible bookings are already past the cancellation cutoff.
+    if room_id is None:
+        return jsonify(eligible=False)
+    return jsonify(eligible=room_snapshot(room_id)["hotel_id"] == str(hotel_id))
+
+
 OPERATIONS = (
+    ("checkReviewEligibility", "POST", "/internal/v1/bookings/<booking_id>/review-eligibility",
+     "review-service", review_eligibility),
     ("createBooking", "POST", BOOKING_PATH, "user", create_booking),
     ("listMyBookings", "GET", BOOKING_PATH, "user", list_bookings),
     ("getMyBooking", "GET", BOOKING_PATH + "/<booking_id>", "user", get_booking),
