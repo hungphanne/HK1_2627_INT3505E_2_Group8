@@ -1,7 +1,7 @@
 # HotelGenie — Hướng dẫn Bắt đầu nhanh cho Developer (Developer Quickstart & Consistency Audit)
 
-**Ngày:** 15/12/2026 · **Nhánh tài liệu:** `docs/w15-lifecycle-product` · **Baseline kỹ thuật:** `integration/w15-product` (`4d18679`)  
-**Hợp đồng API:** [`openapi-public.yaml`](../contracts/openapi-public.yaml) · **Ví dụ JSON đã kiểm chứng schema:** [`docs/week15/examples/`](./examples/01-auth-register.request.json)
+**Ngày:** 15/12/2026 · **Nhánh tài liệu:** `docs/w15-lifecycle-product` · **Baseline kỹ thuật:** `integration/w15-product` (`f4c60fa`)  
+**Hợp đồng API:** [`openapi-public.yaml`](../contracts/openapi-public.yaml) (17 public operations) · **Ví dụ JSON đã kiểm chứng schema:** [`docs/week15/examples/`](./examples/01-auth-register.request.json)
 
 ---
 
@@ -52,7 +52,27 @@ python -B scripts/geodata.py import --project $project --env-file $envFile
 ```
 Gateway lúc này lắng nghe tại `http://127.0.0.1:18367`.
 
-### 1.4. Xem Swagger UI hoặc chạy Mock Server (Không cần Docker)
+### 1.4. Khởi chạy chế độ 3: Demo Booking–Review & Frontend MVP (`frontend/`)
+
+Từ baseline `f4c60fa`, repo đã tích hợp ứng dụng **Frontend MVP** (React 19 + Vite 6 + React Router 7 + Leaflet trong [`frontend/`](../../frontend/README.md)) và kịch bản **Booking–Review** ([`docs/booking-review-demo.md`](../booking-review-demo.md)):
+
+```powershell
+# 1. Dựng stack demo Booking–Review (Gateway tại cổng 18285) và seed lượt lưu trú đủ điều kiện đánh giá
+$demo = @('--env-file', 'tests/booking-review-demo.env', '-p', 'hotelgenie-phase2-mod-booking-review', '-f', 'compose.yaml', '-f', 'tests/compose.booking-review-demo.yaml', '--profile', 'moderation')
+docker compose @demo up --build -d --wait
+python -B scripts/seed_booking_review_demo.py
+
+# 2. Chạy Frontend MVP (Node.js 20+), Vite tự proxy /api và /healthz sang Gateway
+$env:HOTELGENIE_GATEWAY = 'http://127.0.0.1:18285'
+Set-Location frontend
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+npm.cmd run dev -- --port 15285
+```
+*(Nếu chạy Frontend MVP với Chế độ 1 hoặc Chế độ 2, đặt `$env:HOTELGENIE_GATEWAY` tương ứng là `http://127.0.0.1:8080` hoặc `http://127.0.0.1:18367` và chạy `npm.cmd run dev` tại `http://127.0.0.1:5173`.)*
+
+### 1.5. Xem Swagger UI hoặc chạy Mock Server (Không cần Docker)
 ```powershell
 # Xem tài liệu tương tác Swagger UI
 python -m http.server 8000 --directory docs/contracts
@@ -236,8 +256,14 @@ Response `200 OK` ([`06-booking-cancel.response.json`](./examples/06-booking-can
    - Chạy trên stack Chế độ 2 (`http://127.0.0.1:18367/api/v1/ai/recommendations`), xem [`09-ai-recommendation.request.json`](./examples/09-ai-recommendation.request.json) và [`09-ai-recommendation.response.json`](./examples/09-ai-recommendation.response.json).
 3. **Địa điểm lân cận (`GET /api/v1/hotels/{hotel_id}/nearby-places?category=food&radius_m=1500`):**
    - Trả `source` (`osm` hoặc `seed`) và `is_fallback` (`false` nếu từ OSM/snapshot, `true` nếu fallback về seed).
-4. **Đánh giá khách sạn (`POST /api/v1/reviews` & `GET /api/v1/hotels/{hotel_id}/reviews`):**
-   - `POST` yêu cầu JWT, trả `201` với `moderation_status: "pending"`. Khi bật `--profile moderation`, worker AI tự duyệt qua Redis Streams để đánh giá `approved` xuất hiện trên `GET`.
+4. **Đánh giá khách sạn theo lượt lưu trú (`POST /api/v1/reviews`, `GET /api/v1/reviews/me`, `GET /api/v1/hotels/{hotel_id}/reviews`):**
+   - **Gửi review (`POST /api/v1/reviews`):** Yêu cầu JWT Bearer và **bắt buộc trường `booking_id`** (booking phải thuộc người gửi, trạng thái `confirmed`, đúng `hotel_id` và `check_out <= today` theo giờ `Asia/Ho_Chi_Minh`; mỗi booking chỉ được đánh giá 1 lần). Trả `201 Created` với schema `OwnedReview` (`moderation_status: "pending"`). Xem [`10-review-create.request.json`](./examples/10-review-create.request.json) và [`10-review-create.response.json`](./examples/10-review-create.response.json).
+   ```powershell
+   $reviewReq = '{"booking_id":"51000000-0000-4000-8000-000000000001","hotel_id":"10000000-0000-4000-8000-000000000002","rating":5,"content":"Phòng sạch, gần cầu Rồng, nhân viên nhiệt tình."}'
+   Invoke-RestMethod -Uri "$base/reviews" -Method Post -Headers $headers -ContentType "application/json; charset=utf-8" -Body $reviewReq
+   ```
+   - **Xem lịch sử review cá nhân (`GET /api/v1/reviews/me`):** Yêu cầu JWT Bearer, hỗ trợ `page`/`per_page`, trả tất cả trạng thái (`pending`, `approved`, `flagged`, `rejected`) kèm header `Cache-Control: private, no-store`. Các review cũ trước migration `007` có `booking_id: null`. Xem [`11-reviews-me.response.json`](./examples/11-reviews-me.response.json).
+   - **Xem review công khai (`GET /api/v1/hotels/{hotel_id}/reviews`):** Không cần JWT, chỉ trả đánh giá `approved` (không lộ `booking_id`). Khi bật `--profile moderation`, worker AI tự duyệt bất đồng bộ qua Redis Streams.
 
 ---
 
@@ -260,22 +286,24 @@ Mọi lỗi đều trả `Content-Type: application/problem+json` kèm `request_
 | Chạy `init_local_env.py` báo file đã tồn tại | Lỗi FileExistsError | Script dùng mode tạo mới an toàn để tránh ghi đè secret; dùng `--output .env.new` hoặc giữ `.env` cũ. |
 | Token hết hạn hoặc thiếu header `Bearer` | `401 UNAUTHORIZED` | Access token chỉ sống **900 giây**; gọi lại `POST /api/v1/auth/token`. |
 | Đặt phòng trùng ngày hoặc trùng key khác body | `409 BOOKING_OVERLAP` / `409 IDEMPOTENCY_KEY_REUSED` | Phòng đã có booking `confirmed` hoặc bạn dùng lại `Idempotency-Key` cũ cho thông số đặt phòng khác. |
+| Gửi review thiếu `booking_id` | `400 INVALID_REQUEST` | Từ baseline `f4c60fa`, `POST /api/v1/reviews` bắt buộc có `booking_id` hợp lệ (breaking change so với bản cũ). |
+| Gửi review cho booking chưa đủ điều kiện hoặc đã review | `409 BOOKING_NOT_ELIGIBLE` / `409 BOOKING_ALREADY_REVIEWED` | Booking phải thuộc user, `confirmed`, đúng `hotel_id` và đã qua ngày `check_out` (`Asia/Ho_Chi_Minh`); xem [`12-error-booking-not-eligible.problem.json`](./examples/12-error-booking-not-eligible.problem.json). |
 | Đưa thêm trường lạ trong JSON body | `400 INVALID_REQUEST` | Hàm `body_fields(...)` kiểm tra chính xác tập khóa được phép (`additionalProperties: false`). |
-| Gọi API AI khi Gemini gặp sự cố/quá tải | `429 AI_RATE_LIMITED` / `503 AI_PROVIDER_UNAVAILABLE` / `504 AI_PROVIDER_TIMEOUT` | Chờ theo header `Retry-After` hoặc chuyển sang dùng endpoint tìm phòng thủ công `GET /api/v1/hotels`. |
+| Gọi API AI khi Gemini gặp sự cố/quá tải hoặc Booking eligibility lỗi | `429 AI_RATE_LIMITED` / `503 AI_PROVIDER_UNAVAILABLE` / `503 DEPENDENCY_UNAVAILABLE` / `504 AI_PROVIDER_TIMEOUT` | Với AI search/recommendation: chờ theo `Retry-After` hoặc chuyển sang `GET /api/v1/hotels`. Với `POST /reviews` `503`: `booking-service` nội bộ tạm thời không sẵn sàng. |
 
 ---
 
 ## 6. Kiểm tra tính nhất quán giữa README, OpenAPI và Implementation
 
-Đợt kiểm toán ngày 15/12/2026 đối chiếu `README.md`, `docs/contracts/openapi-*.yaml`, `docs/04-api-events.md` với mã nguồn thực tế (`gateway/nginx.conf`, `services/shared/*`, `services/*/app/api/routes.py`) ghi nhận **8 điểm lệch** sau:
+Đợt kiểm toán đối chiếu `README.md`, `docs/contracts/openapi-*.yaml`, `docs/04-api-events.md` với mã nguồn thực tế trên baseline `f4c60fa` (`gateway/nginx.conf`, `services/shared/*`, `services/*/app/api/routes.py`, `frontend/src/api.js`, `tests/smoke.py`) ghi nhận **8 điểm đối chiếu** sau:
 
-| STT | Hạng mục đối chiếu | Hiện trạng trước kiểm toán | Thực tế trong Implementation (`4d18679`) | Trạng thái xử lý |
+| STT | Hạng mục đối chiếu | Hiện trạng trước kiểm toán | Thực tế trong Implementation (`f4c60fa`) | Trạng thái xử lý |
 | :-: | --- | --- | --- | --- |
-| 1 | `README.md` thiếu tính năng & tài liệu W14–W15 | Chỉ liệt kê 3 tính năng AI, tiến độ dừng ở tuần 14, nhắc `tasks-api/` (chỉ có trên nhánh `main`). | Có **4 tính năng AI / 16 public ops** (thêm `POST /api/v1/ai/recommendations`) và chế độ `osm_snapshot`. | **Đã cập nhật trực tiếp trong `README.md` ở PR này.** |
-| 2 | `info.description` trong `openapi-public.yaml` & `openapi-internal.yaml` | Vẫn ghi *"draft / chưa triển khai"* và *"cơ chế credential nội bộ chưa chốt"*. | Toàn bộ 16 public ops và 2 internal ops (JWT `INTERNAL_JWT_SECRET`) đã triển khai và kiểm thử. | Ghi nhận để đồng bộ trong đợt chốt contract tiếp theo (PR này không sửa YAML để giữ nguyên baseline/Newman). |
+| 1 | `README.md` thiếu tính năng, Frontend MVP & tài liệu W14–W15 | Chỉ liệt kê 3 tính năng AI, tiến độ dừng ở tuần 14, chưa có `GET /reviews/me`, `booking_id` và `frontend/`. | Có **4 tính năng AI / 17 public ops**, **3 internal ops**, chế độ `osm_snapshot`, và **Frontend MVP** trong `frontend/`. | **Đã cập nhật trực tiếp trong `README.md` ở PR #27.** |
+| 2 | `info.description` trong `openapi-public.yaml` & `openapi-internal.yaml` | Vẫn ghi *"draft / chưa triển khai"* và *"cơ chế credential nội bộ chưa chốt"*. | Toàn bộ 17 public ops và 3 internal ops (JWT `INTERNAL_JWT_SECRET`, bao gồm `review-eligibility`) đã triển khai và kiểm thử. | Ghi nhận để đồng bộ trong đợt chốt contract tiếp theo (PR tài liệu không sửa YAML). |
 | 3 | `expires_in` của JWT trong ví dụ OpenAPI | Example `TokenResponse` ghi `expires_in: 3600`. | [`services/shared/security.py`](../../services/shared/security.py) cấp token với `ACCESS_TOKEN_SECONDS = 900` (15 phút). | Quickstart & [`02-auth-token.response.json`](./examples/02-auth-token.response.json) dùng đúng `900`. |
-| 4 | Cấu trúc ví dụ `Problem` (RFC 9457) | Ví dụ OpenAPI dùng `type: https://hotelgenie.local/...`, có `instance` và `errors[]`. | [`services/shared/http.py`](../../services/shared/http.py) luôn trả `type: "about:blank"` và không gắn `instance`/`errors[]` (vẫn hợp lệ vì các field đó optional trong schema `Problem`). | Quickstart & [`07-error-booking-overlap.problem.json`](./examples/07-error-booking-overlap.problem.json) phản ánh đúng JSON thực tế. |
+| 4 | Cấu trúc ví dụ `Problem` (RFC 9457) | Ví dụ OpenAPI dùng `type: https://hotelgenie.local/...`, có `instance` và `errors[]`. | [`services/shared/http.py`](../../services/shared/http.py) luôn trả `type: "about:blank"` và không gắn `instance`/`errors[]` (vẫn hợp lệ vì các field đó optional trong schema `Problem`). | Quickstart & [`07-error-booking-overlap.problem.json`](./examples/07-error-booking-overlap.problem.json), [`12-error-booking-not-eligible.problem.json`](./examples/12-error-booking-not-eligible.problem.json) phản ánh đúng JSON thực tế. |
 | 5 | HTTP status cho bộ lọc ngày/giá trên Hotels vs. Rooms | Cùng logic kiểm tra `filters(...)`. | `GET /api/v1/hotels` truyền `range_status=422` (`422`), còn `GET /api/v1/hotels/{id}/rooms` truyền `range_status=400` (`400`) — khớp OpenAPI nhưng chưa đồng nhất giữa hai endpoint. | Ghi nhận làm điểm cần thống nhất khi nâng cấp UX/v2. |
-| 6 | HTTP Response Headers thực tế | OpenAPI chỉ khai báo `Location`, `Idempotent-Replayed`, `Retry-After`. | Code trả thêm `X-Request-ID` (mọi endpoint Flask), `Cache-Control: no-store` (`auth/token`), `WWW-Authenticate: Bearer` (`401`), `X-HotelGenie-Places-Origin` (`nearby-places`). | Đã tài liệu hóa trong Quickstart & Lifecycle Plan. |
-| 7 | `docs/04-api-events.md` (mục 1, 3, 9) | Ghi 15 public operations và *"RS256 vs HS256 chưa phê duyệt"*. | Đã có 16 public operations và code dùng thống nhất **HS256** cho cả user và internal token. | Ghi nhận bổ sung khi cập nhật tài liệu kiến trúc tổng thể. |
-| 8 | Độ phủ `tests/smoke.py` & Logging Gateway | `smoke.py` kiểm tra 15/16 public ops; `nginx.conf` bật `access_log off;`. | Endpoint #16 (`ai/recommendations`) được test riêng qua Gateway ở `tests/test_recommendation_gateway.py`. | Đã ghi nhận trong Service Operation Plan để bật access log khi vận hành. |
+| 6 | HTTP Response Headers thực tế | OpenAPI chỉ khai báo `Location`, `Idempotent-Replayed`, `Retry-After`. | Code trả thêm `X-Request-ID` (mọi endpoint Flask), `Cache-Control: no-store` (`auth/token`), `Cache-Control: private, no-store` (`reviews/me`), `WWW-Authenticate: Bearer` (`401`), `X-HotelGenie-Places-Origin` (`nearby-places`). | Đã tài liệu hóa trong Quickstart & Lifecycle Plan. |
+| 7 | `docs/04-api-events.md` (mục 1, 3, 6, 9) | Mục 6 đã cập nhật `booking_id` và `GET /reviews/me`, nhưng mục 1 & 3 vẫn ghi 15 public ops và mục 9 vẫn ghi *"RS256 vs HS256 chưa phê duyệt"*. | Đã có 17 public operations, 3 internal operations và code dùng thống nhất **HS256** cho cả user và internal token. | Ghi nhận bổ sung khi cập nhật tài liệu kiến trúc tổng thể. |
+| 8 | Độ phủ `tests/smoke.py` & Logging Gateway | `smoke.py` đã bổ sung kiểm tra `/api/v1/reviews/me`, `/internal/v1/bookings/{id}/review-eligibility` và `007_review_booking.sql` (16/17 public ops); `nginx.conf` bật `access_log off;`. | Endpoint #17 (`ai/recommendations`) được test riêng qua Gateway ở `tests/test_recommendation_gateway.py`. | Đã ghi nhận trong Service Operation Plan để bật access log khi vận hành. |

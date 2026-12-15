@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "code": "BOOKING_NOT_ELIGIBLE",
+  "detail": "An owned, confirmed booking at this hotel must have reached checkout",
+  "request_id": "9a4b7c20-1d3e-4f5a-8b6c-7890abcdef12"
+}
