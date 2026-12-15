@@ -1135,6 +1135,15 @@ def test_http_api_400_invalid_query_parameters(query):
     _assert_problem_response(res, 400, "INVALID_REQUEST")
 
 
+@pytest.mark.parametrize("radius", [100, 5000])
+def test_http_api_accepts_radius_contract_boundaries(radius):
+    app = _create_nearby_test_app(hotel_client=StubHotelClient(), config={"PLACES_PROVIDER": "seed"})
+    response = app.test_client().get(
+        f"/api/v1/hotels/{DANANG_HOTEL_ID}/nearby-places?radius_m={radius}")
+    assert response.status_code == 200
+    _load_nearby_response_validator().validate(response.get_json())
+
+
 def test_http_api_400_hotel_missing_coordinates():
     app = _create_nearby_test_app(hotel_client=StubHotelClient(), config={"PLACES_PROVIDER": "seed"})
     res = app.test_client().get(f"/api/v1/hotels/{BAD_COORDS_HOTEL_ID}/nearby-places")

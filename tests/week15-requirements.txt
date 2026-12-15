@@ -1,0 +1,2 @@
+-r review-requirements.txt
+pytest-cov>=7,<8

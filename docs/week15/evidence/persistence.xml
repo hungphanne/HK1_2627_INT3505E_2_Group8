@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="50.211" timestamp="2026-12-13T03:20:26.407629+07:00" hostname="DESKTOP-8A439JA"><testcase classname="tests.test_redis_persistence" name="test_redis_data_survives_compose_recreation" time="44.796" /></testsuite></testsuites>
