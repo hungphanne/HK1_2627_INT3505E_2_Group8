@@ -1,0 +1,101 @@
+{
+  "mode": "in-process",
+  "target": "in-process (real Flask services + SQLite)",
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10
+  },
+  "steps": [
+    {
+      "step": "1. Missing JWT -> GET /api/v1/bookings",
+      "result": "PASS",
+      "http_status": 401,
+      "expected_status": 401,
+      "error_code": "UNAUTHORIZED",
+      "request_id": "6710d1d4-8a26-4a4c-bb3b-bf288d2bb675",
+      "note": "Rejected without Bearer token; WWW-Authenticate: Bearer present"
+    },
+    {
+      "step": "2. Invalid JWT -> GET /api/v1/bookings",
+      "result": "PASS",
+      "http_status": 401,
+      "expected_status": 401,
+      "error_code": "UNAUTHORIZED",
+      "request_id": "e687294e-11bd-4424-9822-57ab516ab658",
+      "note": "Malformed/tampered JWT rejected (token redacted)"
+    },
+    {
+      "step": "3. Register & authenticate User A",
+      "result": "PASS",
+      "http_status": 200,
+      "expected_status": 200,
+      "error_code": null,
+      "request_id": "10c9b20b-c4ae-4782-92d4-59e31168f8bb",
+      "note": "user_a_id=03534426-6c53-44a8-96bd-6ff9a3e58d8a, token=<REDACTED>, Cache-Control=no-store"
+    },
+    {
+      "step": "4. Register & authenticate User B",
+      "result": "PASS",
+      "http_status": 200,
+      "expected_status": 200,
+      "error_code": null,
+      "request_id": "6317abe5-a6de-4d4b-bd8f-3a20c3350a35",
+      "note": "user_b_id=8838dff7-1dcd-4552-9adb-e0cd4993444d, token=<REDACTED>"
+    },
+    {
+      "step": "5. User A creates booking -> POST /api/v1/bookings",
+      "result": "PASS",
+      "http_status": 201,
+      "expected_status": 201,
+      "error_code": null,
+      "request_id": "33dc7e04-3feb-4fe1-b279-bac1d5ea8294",
+      "note": "booking_id=2f182cce-bb34-4ca8-a049-5cc05bdbb549, owner=User A"
+    },
+    {
+      "step": "6. User A reads own booking -> GET /api/v1/bookings/{id}",
+      "result": "PASS",
+      "http_status": 200,
+      "expected_status": 200,
+      "error_code": null,
+      "request_id": "5e6938f6-975b-4bad-b82c-1096001834bf",
+      "note": "Owner access permitted"
+    },
+    {
+      "step": "7. User B reads User A's booking (IDOR check) -> GET /api/v1/bookings/{id}",
+      "result": "PASS",
+      "http_status": 404,
+      "expected_status": 404,
+      "error_code": "NOT_FOUND",
+      "request_id": "f4e7c36b-1b15-480f-a505-ed7fbf7c3d98",
+      "note": "Denied with 404 NOT_FOUND (not 403) to prevent booking ID enumeration"
+    },
+    {
+      "step": "8. User B cancels User A's booking (IDOR write check) -> PATCH /api/v1/bookings/{id}",
+      "result": "PASS",
+      "http_status": 404,
+      "expected_status": 404,
+      "error_code": "NOT_FOUND",
+      "request_id": "b8862ab3-de93-47db-a069-ad23200925c2",
+      "note": "Cross-user cancellation blocked with 404 NOT_FOUND"
+    },
+    {
+      "step": "9. User B lists own bookings -> GET /api/v1/bookings",
+      "result": "PASS",
+      "http_status": 200,
+      "expected_status": 200,
+      "error_code": null,
+      "request_id": "76ad304e-1b1b-4a89-b847-e2c2da1b9fe7",
+      "note": "User B sees 0 bookings; User A booking_id absent"
+    },
+    {
+      "step": "10. Mass assignment attempt (role='admin') -> POST /api/v1/auth/register",
+      "result": "PASS",
+      "http_status": 400,
+      "expected_status": 400,
+      "error_code": "INVALID_REQUEST",
+      "request_id": "dc176233-bf1b-4621-9eb3-673ab5be2207",
+      "note": "Unexpected field rejected by body_fields() exact-key validation"
+    }
+  ]
+}
