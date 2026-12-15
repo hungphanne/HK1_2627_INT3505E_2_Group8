@@ -96,6 +96,71 @@ paths:
               $ref: '#/components/schemas/AvailabilityRequest'
       security:
       - bearerAuth: []
+  /internal/v1/bookings/{booking_id}/review-eligibility:
+    post:
+      tags:
+      - Booking Internal
+      operationId: checkReviewEligibility
+      summary: Check ownership, hotel, confirmed status and checkout date for Review service
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [user_id, hotel_id]
+              properties:
+                user_id: {type: string, format: uuid}
+                hotel_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Eligibility result. Unknown and unowned bookings return false.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [eligible]
+                properties:
+                  eligible: {type: boolean}
+        '400':
+          description: Invalid input.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Requires an internal JWT issued to Review service for Booking service.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Invalid booking UUID or room missing.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Hotel service unavailable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   securitySchemes:
     bearerAuth:

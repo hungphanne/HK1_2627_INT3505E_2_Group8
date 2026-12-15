@@ -49,13 +49,14 @@ for method, path, status in (
     ("GET", hotel + "/rooms", 200), ("GET", room, 200),
     ("POST", "/api/v1/bookings", 401), ("GET", "/api/v1/bookings", 401),
     ("GET", booking, 401), ("PATCH", booking, 401),
-    ("POST", "/api/v1/reviews", 401), ("GET", hotel + "/reviews", 200),
+    ("POST", "/api/v1/reviews", 401), ("GET", "/api/v1/reviews/me", 401), ("GET", hotel + "/reviews", 200),
     ("POST", "/api/v1/ai/searches", 400), ("GET", hotel + "/nearby-places", 200),
 ):
     check_gateway(path, status, method, upstream=True)
 
 for path, method in (
     ("/internal/v1/availability/check", "POST"),
+    ("/internal/v1/bookings/22222222-2222-4222-8222-222222222222/review-eligibility", "POST"),
     ("/internal/v1/rooms/20000000-0000-4000-8000-000000000001/booking-snapshot", "GET"),
     ("/internal%2fv1/availability/check", "POST"),
     ("/readyz", "GET"),
@@ -80,5 +81,6 @@ result = subprocess.run(
 assert result.stdout.splitlines() == [
     "btree_gist", "pgcrypto", "001_initial.sql", "003_booking_creation_response.sql",
     "004_booking_event_audit.sql", "005_booking_stream_retry.sql", "006_moderation_stream_retry.sql",
+    "007_review_booking.sql",
 ], result.stdout
 print("PASS migration ledger and PostgreSQL extensions btree_gist, pgcrypto")
