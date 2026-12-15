@@ -1,0 +1,157 @@
+{
+  "baseline_sha": "3aba9e168e4300c3f710efef79f593731606b2fc",
+  "code_state": "uncommitted working tree on feat/w15-qa; source_sha256 identifies tested changes",
+  "full_run_id": "b10678a0f9",
+  "unit_demo_run_id": "2ae2afd8b0",
+  "run_notes": "Docker integration suites (core, moderation, foundation, relay, consumer, reliability, persistence) and Newman runs are from full_run_id b10678a0f9; unit suite (179 tests), coverage.json, contract validation and generator tests were re-verified in unit_demo_run_id 2ae2afd8b0 after adding 12 AI Search HTTP tests and updating the missing-venv message in run-week15-tests.ps1. Postman collection and all integration test files are unchanged.",
+  "host_python": "3.14.10",
+  "ai_provider": "fake",
+  "places_provider": "seed",
+  "executed_pytest_cases": 289,
+  "distinct_pytest_cases": 285,
+  "suites": [
+    {
+      "suite": "consumer",
+      "run_id": "b10678a0f9",
+      "total": 14,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 39.724
+    },
+    {
+      "suite": "core",
+      "run_id": "b10678a0f9",
+      "total": 22,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 99.259
+    },
+    {
+      "suite": "foundation",
+      "run_id": "b10678a0f9",
+      "total": 33,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.665
+    },
+    {
+      "suite": "moderation",
+      "run_id": "b10678a0f9",
+      "total": 10,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 124.286
+    },
+    {
+      "suite": "persistence",
+      "run_id": "b10678a0f9",
+      "total": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 50.211
+    },
+    {
+      "suite": "relay",
+      "run_id": "b10678a0f9",
+      "total": 11,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 17.462
+    },
+    {
+      "suite": "reliability",
+      "run_id": "b10678a0f9",
+      "total": 19,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 29.287
+    },
+    {
+      "suite": "unit",
+      "run_id": "2ae2afd8b0",
+      "total": 179,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 15.919
+    }
+  ],
+  "newman": [
+    {
+      "report": "newman-1.json",
+      "run_id": "b10678a0f9",
+      "requests": 52,
+      "assertions": 214,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_ms": 8407
+    },
+    {
+      "report": "newman-2.json",
+      "run_id": "b10678a0f9",
+      "requests": 52,
+      "assertions": 214,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_ms": 6944
+    }
+  ],
+  "generator_node_tests": 4,
+  "coverage_host_unit": {
+    "run_id": "2ae2afd8b0",
+    "review_app": {
+      "covered_lines": 105,
+      "num_statements": 107,
+      "line_percent": 98.13,
+      "covered_branches": 21,
+      "num_branches": 24,
+      "branch_percent": 87.5
+    },
+    "ai_app": {
+      "covered_lines": 941,
+      "num_statements": 1216,
+      "line_percent": 77.38,
+      "covered_branches": 301,
+      "num_branches": 438,
+      "branch_percent": 68.72
+    }
+  },
+  "historical_consumer_runs": [
+    {
+      "report": "hotelgenie-phase2-consumer-b12d0ae3-junit.xml",
+      "source": "user terminal run",
+      "total": 14,
+      "failed": 5,
+      "skipped": 0,
+      "failing_tests": [
+        "test_worker_consumes_api_create_and_cancel",
+        "test_duplicate_deliveries_are_both_acked",
+        "test_concurrent_consumers_claim_uuid_atomically",
+        "test_database_commit_failure_leaves_entry_pending",
+        "test_ack_failure_and_controlled_pending_replay"
+      ]
+    },
+    {
+      "report": "hotelgenie-phase2-consumer-45b10081-retry-junit.xml",
+      "source": "user terminal run",
+      "total": 14,
+      "failed": 0,
+      "skipped": 0,
+      "failing_tests": []
+    }
+  ],
+  "postman_desktop": {
+    "source": "user confirmed in conversation",
+    "assertions": 214,
+    "screenshot_saved": false
+  },
+  "source_sha256": {
+    "tests/postman/hotelgenie-core.postman_collection.json": "EA739ADB4289749ABBD737ECC3DD719FBAF5CD702AF81C48ACB7BE5A01851A9F",
+    "tests/test_ai_nearby.py": "6AADB4B77505CDE7EA4A985AB3427F10877C1837CB068786415CACCB83945969",
+    "scripts/run-week15-tests.ps1": "64035CB2EA922517DDD1C79A74D6DD32BFB0CD0E8FAB5E11C4EB31C7DC193FF5",
+    "tests/week15-requirements.txt": "50D67D096DC95AD6F2EC262C16B90C1021A17BF5414DA53C243AFE23ACDE252F",
+    "tests/postman/generate-collection.cjs": "7599C62650992DA7C2C4A1451026FCB166225C8879356005305F6BF11185585E",
+    "tests/postman/generate-collection.test.cjs": "A16C28FD006B262C99FAF2483827564A4DA8D0AA3217F84F460F4D7C9EAB4719",
+    "tests/test_ai_search.py": "3C68F2DF937840F20FB5355E5BC914D740AABE5D1B29EF845811CBC080A3F0F1",
+    "tests/test_review_service.py": "F1B8A65C6710B818C81155BE7F68C2097B5DD8E8CFE1C981BADB322A2E62186C"
+  }
+}

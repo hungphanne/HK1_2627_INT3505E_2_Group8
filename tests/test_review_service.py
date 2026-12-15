@@ -125,6 +125,15 @@ def test_invalid_input_does_not_write(setup, changes, status):
     assert count(setup, "Review") == count(setup, "Outbox") == 0
 
 
+@pytest.mark.parametrize("length", [1, 3000])
+def test_review_content_accepts_contract_boundaries(setup, length):
+    content = "a" * length
+    response = submit(setup, content=content)
+    assert response.status_code == 201
+    assert response.get_json()["content"] == content
+    assert count(setup, "Review") == count(setup, "Outbox") == 1
+
+
 def test_auth_required(setup):
     assert setup.client.post("/api/v1/reviews", json={}).status_code == 401
     assert setup.client.post("/api/v1/reviews", headers={"Authorization": "Bearer invalid"}, json={}).status_code == 401
