@@ -33,6 +33,8 @@
 
 ---
 
+Ngưỡng tham chiếu Core là p95 < 300 ms và 5xx < 0,5%. Hai lượt 50 users nằm trong ngưỡng tổng hợp; 100 users vượt cả hai. Tỷ lệ lỗi tạo booking được công bố riêng.
+
 ## 2. Kết quả đo tổng hợp theo từng mức tải trên `f4c60fa`
 
 Nguồn dữ liệu thô: [summary.json](evidence/performance/summary.json) và toàn bộ `*_stats.csv`, `*_failures.csv`, `*_exceptions.csv`, `*_breakdown.json` trong [docs/week15/evidence/performance/](evidence/performance/).
@@ -46,8 +48,8 @@ Nguồn dữ liệu thô: [summary.json](evidence/performance/summary.json) và 
 | `tier_50u_120s_run2` | 50 | 10/s | 120s | 5.647 | 2 | 0,04% | 0 | 47,56 | 31 | 200 | 430 | 2.370 |
 | **`tier_100u_120s`** | **100** | **20/s** | **120s** | **7.256** | **99** | **1,36%** | **0** | **61,37** | **140** | **3.800** | **5.100** | **6.069** |
 
-- **Điều kiện nghiệm thu (`summary.json` → `acceptance`):** **`PASSED`** (`total_exceptions = 0`, `smoke_zero_failures = true`, `conflict_probe_passed = true`).
-- **Độ ổn định ở mức 50 users:** Hai lượt lặp `tier_50u_120s_run1` và `run2` đạt throughput rất ổn định (`47,84` vs `47,56 RPS`, `p50 = 31–32 ms`, `p95 = 200–230 ms`); chỉ xuất hiện sớm **2 lỗi `503 DEPENDENCY_UNAVAILABLE`** (`0,04%`) tại `POST /api/v1/bookings` trong `run2` — dấu hiệu đầu tiên của điểm bão hòa khi vượt 50 concurrent users.
+- **Kiểm tra vận hành runner (`summary.json` → `acceptance`):** **`PASSED`** (`total_exceptions = 0`, `smoke_zero_failures = true`, `conflict_probe_passed = true`).
+- **Độ ổn định ở mức 50 users:** Hai lượt lặp `tier_50u_120s_run1` và `run2` đạt throughput rất ổn định (`47,84` vs `47,56 RPS`, `p50 = 31–32 ms`, `p95 = 200–230 ms`); chỉ xuất hiện sớm **2 lỗi `503 DEPENDENCY_UNAVAILABLE`** (`0,04%`) tại `POST /api/v1/bookings` trong `run2` ; hai lượt cho thấy tải 50 users có dao động.
 - **Suy giảm mạnh tại 100 users:** Throughput chỉ tăng từ ~47,7 RPS (50u) lên **61,37 RPS** (100u, thay vì ~95 RPS nếu tuyến tính), trong khi p50 tăng 4,4× (`32 ms → 140 ms`), p95 nhảy vọt 16–19× (`200–230 ms → 3.800 ms`) và tỷ lệ lỗi hệ thống tăng lên **1,36%** (**99 lỗi `503 DEPENDENCY_UNAVAILABLE`**).
 
 ### 2.1. Chi tiết từng endpoint ở mức tải cao (`50u Run 1` vs `100u`)
@@ -88,42 +90,11 @@ Nguồn: [conflict_probe.json](evidence/performance/conflict_probe.json).
 | `100 users` (120s) — Lỗi HTTP 503 | 65 lỗi HTTP 503 | 19 lỗi HTTP 503 (0,19%) | **99 lỗi HTTP 503 (1,36%)** (`72 POST /bookings` + `27 availability GET`) |
 | `Conflict Probe` (10 luồng) | 1 × 201 + 9 × 409 | 1 × 201 + 9 × 409, 0 × 5xx | **1 × 201 + 9 × 409, 0 × 5xx** |
 
-*(Ghi chú trung thực về dao động tải host:* Một lượt chạy ngay trước đó trên `f4c60fa` sau 20 phút chạy QA liên tục từng ghi nhận 2 client `timed out` ở `50u_run1`; lượt chạy chính thức lưu trong báo cáo này được chạy lại trên stack sạch đạt `total_exceptions = 0`, `acceptance.passed = true`. Độ biến thiên tại 100u giữa `4d18679` và `f4c60fa` phản ánh đặc trưng chạy benchmark trên máy cá nhân Docker Desktop/WSL2 chia sẻ CPU host, nhưng **cả 3 mốc đo đều lặp lại nhất quán cùng một nút thắt kỹ thuật duy nhất**: bùng phát `503 DEPENDENCY_UNAVAILABLE` khi tiệm cận 100 concurrent users.)
+Các lượt chạy có điều kiện host và catalog khác nhau. Dùng bảng để mô tả từng workload lịch sử.
 
----
+## 5. Quan sát về HTTP 503
 
-## 5. Phân tích nút thắt hiệu năng (Bottleneck) & Đề xuất cải tiến
-
-### 5.1. Bằng chứng tài nguyên container tại điểm nghẽn (`docker_stats_tier_100u_120s.txt`)
-
-| Container | CPU % (100u midpoint) | RAM Usage / Limit | Nhận định |
-| --- | ---: | --- | --- |
-| **`hotel-service`** | **91,71%** | 82,02 MiB / 3,772 GiB | **Nút thắt chính — bão hòa 1 worker Python (GIL + 4 threads)** |
-| `postgres` | 51,04% | 92,67 MiB / 3,772 GiB | Chịu tải trung bình, RAM rất thấp |
-| `booking-service` | 45,80% *(đạt 78,77% ở 50u Run 1)* | 82,34 MiB / 3,772 GiB | Chờ phản hồi nội bộ từ `hotel-service` khi tạo booking |
-| `gateway` (Nginx) | 30,72% | 9,60 MiB / 3,772 GiB | Nhẹ — không phải nút thắt |
-| `redis` | 13,38% | 7,52 MiB / 3,772 GiB | Rất nhẹ |
-
-### 5.2. Nguyên nhân gốc rễ (Root Cause — đối chiếu trực tiếp source code)
-1. **Bão hòa single-process Gunicorn (`--workers 1 --threads 4`) trên `hotel-service` và `booking-service`** ([services/hotel-service/Dockerfile](../../services/hotel-service/Dockerfile#L11), [services/booking-service/Dockerfile](../../services/booking-service/Dockerfile#L13)):
-   - Mỗi service chỉ có **1 worker process Python (chịu GIL) và 4 luồng xử lý đồng thời**. Khi đạt 100 concurrent users (~90% traffic đọc đi vào `hotel-service`), `hotel-service` chạm **91,71% CPU** khiến toàn bộ các endpoint đọc trên `hotel-service` nhảy p95 lên **3.500–3.900 ms**.
-2. **Gọi HTTP nội bộ đồng bộ hai chiều không có connection pooling với timeout cứng 2 giây** ([services/shared/internal.py](../../services/shared/internal.py#L17-L42)):
-   - Trong `create_booking`, `booking-service` mở transaction PostgreSQL + giữ `pg_advisory_xact_lock`, rồi gọi HTTP đồng bộ `room_snapshot` sang `hotel-service` bằng `http.client.HTTPConnection(..., timeout=2)` (mở TCP mới mỗi request).
-   - **Bằng chứng đối chứng sắc nét ngay trong `booking-service` ở 100u:**
-     - **`PATCH /api/v1/bookings/[id]`** (cùng `booking-service`, cùng DB PostgreSQL, nhưng **không gọi `hotel-service`**): **p50 = 41 ms, p95 = 120 ms, 0/332 lỗi (0,00%)**.
-     - **`POST /api/v1/bookings`** (cùng `booking-service`, nhưng **có gọi `room_snapshot` sang `hotel-service`**): **p95 = 3.500 ms, 72/404 lỗi `503 DEPENDENCY_UNAVAILABLE` (17,82%)** — chiếm 72/99 (73%) tổng số lỗi toàn hệ thống!
-   - Tương tự, `GET /hotels [availability]` và `GET /hotels/[id]/rooms [availability]` gọi ngược sang `booking-service` (`/internal/v1/availability/check`, timeout 2s) đóng góp **27/99 lỗi 503** còn lại.
-3. **Overhead kiểm tra kết nối DB (`pool_pre_ping=True`)** ([services/shared/database.py](../../services/shared/database.py#L9)): Thêm 1 roundtrip `SELECT 1` mỗi lần mượn connection SQLAlchemy với `pool_size` mặc định (5).
-
-### 5.3. Đề xuất cải tiến cụ thể (theo thứ tự ưu tiên)
-1. **Tăng số worker Gunicorn đa tiến trình (ưu tiên số 1, ít rủi ro):** Nâng từ `--workers 1 --threads 4` lên `--workers 2 --threads 4` (hoặc `3–4` workers trên host nhiều core) cho `hotel-service` và `booking-service` để thoát khỏi giới hạn GIL.
-2. **HTTP Keep-Alive pooling cho gọi nội bộ & tách `room_snapshot` khỏi transaction giữ khóa:**
-   - Thay `http.client.HTTPConnection` tạo mới mỗi lượt trong `services/shared/internal.py` bằng `urllib3.PoolManager` / `requests.Session` tái sử dụng kết nối TCP.
-   - Gọi `room_snapshot` trước khi mở transaction giữ `pg_advisory_xact_lock` (hoặc cache metadata phòng TTL 5–30s tại Redis có invalidation khi đổi giá/trạng thái) để không giữ khóa DB trong lúc chờ mạng nội bộ.
-3. **Cache đọc catalog tĩnh tại Redis (Read-through cache TTL 30–60s):** Giảm trực tiếp ~50% tải đọc (`GET /hotels`, `GET /hotels/{id}`, `GET /rooms/{id}`) trên `hotel-service`.
-4. **Cân chỉnh SQLAlchemy pool:** Đặt `pool_size` khớp số thread/worker (ví dụ `pool_size=8, max_overflow=8`) để tránh tranh chấp connection pool.
-
----
+Tại 100 users, 72/404 lượt tạo booking trả 503 (17,82%, p95 3.500 ms); hai thao tác đọc availability có thêm 27 lỗi. Hủy booking ghi 0/332 lỗi và p95 120 ms. Một điểm lấy mẫu ghi Hotel 91,71% CPU và Postgres 51,04% CPU. Luồng tạo booking và kiểm tra availability đều gọi dịch vụ nội bộ. Cần đo thời gian upstream, hàng đợi worker và DB waits để xác định nguyên nhân. Đo lại từng biến khi thử cấu hình worker hoặc timeout.
 
 ## 6. Lệnh tái hiện đầy đủ (Windows PowerShell)
 

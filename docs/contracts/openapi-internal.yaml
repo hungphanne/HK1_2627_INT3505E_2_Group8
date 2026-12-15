@@ -2,8 +2,7 @@ openapi: 3.0.3
 info:
   title: HotelGenie Internal Service API
   version: 1.0.0
-  description: Service-to-service only; không expose qua public gateway. Cơ chế credential nội bộ chưa
-    chốt.
+  description: API nội bộ giữa các service, xác thực bằng JWT nội bộ với khóa tách riêng.
 servers:
 - url: http://service.internal
   description: Placeholder nội bộ; không dùng làm hostname thực tế

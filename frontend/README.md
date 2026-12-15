@@ -11,7 +11,7 @@ Yêu cầu Node.js 20+ và npm; gateway đang chạy. Trong PowerShell:
 ```powershell
 cd frontend
 $env:HOTELGENIE_GATEWAY = 'http://127.0.0.1:18367'
-npm install
+npm ci
 npm test
 npm run build
 npm run dev
@@ -52,4 +52,4 @@ Không có mock response trong ứng dụng. JWT lưu trong bộ nhớ; refresh 
 
 ## Giới hạn nghiệm thu
 
-Sandbox không kết nối được npm registry (EAI_AGAIN), vì vậy chưa cài dependency, chưa tạo lockfile và chưa chạy Vite build. Đã kiểm tra cú pháp JSX/JS bằng TypeScript parser và chạy 5/5 test API client bằng Node.js 22.16.0. Không tuyên bố browser E2E PASS hoặc UI đã được review bằng trình duyệt. Cần `npm install`, `npm run build` và smoke test trước khi commit/release. Sau khi npm install thành công, commit `package-lock.json` cùng source.
+Repo có package-lock.json. Dùng npm ci, npm test và npm run build. Xem kết quả kiểm thử trong [nghiệm thu Week 15](../W15-FINAL-ACCEPTANCE.md).

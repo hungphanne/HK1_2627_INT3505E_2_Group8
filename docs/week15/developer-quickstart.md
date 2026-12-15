@@ -258,10 +258,22 @@ Response `200 OK` ([`06-booking-cancel.response.json`](./examples/06-booking-can
    - Trả `source` (`osm` hoặc `seed`) và `is_fallback` (`false` nếu từ OSM/snapshot, `true` nếu fallback về seed).
 4. **Đánh giá khách sạn theo lượt lưu trú (`POST /api/v1/reviews`, `GET /api/v1/reviews/me`, `GET /api/v1/hotels/{hotel_id}/reviews`):**
    - **Gửi review (`POST /api/v1/reviews`):** Yêu cầu JWT Bearer và **bắt buộc trường `booking_id`** (booking phải thuộc người gửi, trạng thái `confirmed`, đúng `hotel_id` và `check_out <= today` theo giờ `Asia/Ho_Chi_Minh`; mỗi booking chỉ được đánh giá 1 lần). Trả `201 Created` với schema `OwnedReview` (`moderation_status: "pending"`). Xem [`10-review-create.request.json`](./examples/10-review-create.request.json) và [`10-review-create.response.json`](./examples/10-review-create.response.json).
+   Dùng Gateway và tài khoản fixture của chế độ 3. Chạy từ gốc repo sau khi đã seed lượt checkout.
+
    ```powershell
-   $reviewReq = '{"booking_id":"51000000-0000-4000-8000-000000000001","hotel_id":"10000000-0000-4000-8000-000000000002","rating":5,"content":"Phòng sạch, gần cầu Rồng, nhân viên nhiệt tình."}'
-   Invoke-RestMethod -Uri "$base/reviews" -Method Post -Headers $headers -ContentType "application/json; charset=utf-8" -Body $reviewReq
+   $reviewBase = 'http://127.0.0.1:18285/api/v1'
+   $reviewLogin = Invoke-RestMethod "$reviewBase/auth/token" -Method Post -ContentType 'application/json' -Body (@{
+       email = 'booking-review-demo@example.com'
+       password = 'HotelGenieDemo2026!'
+   } | ConvertTo-Json)
+   $reviewHeaders = @{ Authorization = "Bearer $($reviewLogin.access_token)" }
+   $reviewReq = Get-Content docs/week15/examples/10-review-create.request.json -Raw -Encoding UTF8
+   Invoke-RestMethod "$reviewBase/reviews" -Method Post -Headers $reviewHeaders -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($reviewReq))
+   Invoke-RestMethod "$reviewBase/reviews/me" -Headers $reviewHeaders
    ```
+
+   Lần gửi lại trả HTTP 409 BOOKING_ALREADY_REVIEWED.
+
    - **Xem lịch sử review cá nhân (`GET /api/v1/reviews/me`):** Yêu cầu JWT Bearer, hỗ trợ `page`/`per_page`, trả tất cả trạng thái (`pending`, `approved`, `flagged`, `rejected`) kèm header `Cache-Control: private, no-store`. Các review cũ trước migration `007` có `booking_id: null`. Xem [`11-reviews-me.response.json`](./examples/11-reviews-me.response.json).
    - **Xem review công khai (`GET /api/v1/hotels/{hotel_id}/reviews`):** Không cần JWT, chỉ trả đánh giá `approved` (không lộ `booking_id`). Khi bật `--profile moderation`, worker AI tự duyệt bất đồng bộ qua Redis Streams.
 
@@ -300,8 +312,8 @@ Mọi lỗi đều trả `Content-Type: application/problem+json` kèm `request_
 | STT | Hạng mục đối chiếu | Hiện trạng trước kiểm toán | Thực tế trong Implementation (`f4c60fa`) | Trạng thái xử lý |
 | :-: | --- | --- | --- | --- |
 | 1 | `README.md` thiếu tính năng, Frontend MVP & tài liệu W14–W15 | Chỉ liệt kê 3 tính năng AI, tiến độ dừng ở tuần 14, chưa có `GET /reviews/me`, `booking_id` và `frontend/`. | Có **4 tính năng AI / 17 public ops**, **3 internal ops**, chế độ `osm_snapshot`, và **Frontend MVP** trong `frontend/`. | **Đã cập nhật trực tiếp trong `README.md` ở PR #27.** |
-| 2 | `info.description` trong `openapi-public.yaml` & `openapi-internal.yaml` | Vẫn ghi *"draft / chưa triển khai"* và *"cơ chế credential nội bộ chưa chốt"*. | Toàn bộ 17 public ops và 3 internal ops (JWT `INTERNAL_JWT_SECRET`, bao gồm `review-eligibility`) đã triển khai và kiểm thử. | Ghi nhận để đồng bộ trong đợt chốt contract tiếp theo (PR tài liệu không sửa YAML). |
-| 3 | `expires_in` của JWT trong ví dụ OpenAPI | Example `TokenResponse` ghi `expires_in: 3600`. | [`services/shared/security.py`](../../services/shared/security.py) cấp token với `ACCESS_TOKEN_SECONDS = 900` (15 phút). | Quickstart & [`02-auth-token.response.json`](./examples/02-auth-token.response.json) dùng đúng `900`. |
+| 2 | Mô tả OpenAPI public/internal | Bản thiết kế ghi draft. | Public qua Gateway, API nội bộ xác thực JWT riêng. | Đã đồng bộ trong hai file YAML. |
+| 3 | TTL JWT | Example cũ ghi 3600 giây. | Code và ví dụ hiện dùng 900 giây. | Đã đồng bộ OpenAPI, Quickstart và JSON. |
 | 4 | Cấu trúc ví dụ `Problem` (RFC 9457) | Ví dụ OpenAPI dùng `type: https://hotelgenie.local/...`, có `instance` và `errors[]`. | [`services/shared/http.py`](../../services/shared/http.py) luôn trả `type: "about:blank"` và không gắn `instance`/`errors[]` (vẫn hợp lệ vì các field đó optional trong schema `Problem`). | Quickstart & [`07-error-booking-overlap.problem.json`](./examples/07-error-booking-overlap.problem.json), [`12-error-booking-not-eligible.problem.json`](./examples/12-error-booking-not-eligible.problem.json) phản ánh đúng JSON thực tế. |
 | 5 | HTTP status cho bộ lọc ngày/giá trên Hotels vs. Rooms | Cùng logic kiểm tra `filters(...)`. | `GET /api/v1/hotels` truyền `range_status=422` (`422`), còn `GET /api/v1/hotels/{id}/rooms` truyền `range_status=400` (`400`) — khớp OpenAPI nhưng chưa đồng nhất giữa hai endpoint. | Ghi nhận làm điểm cần thống nhất khi nâng cấp UX/v2. |
 | 6 | HTTP Response Headers thực tế | OpenAPI chỉ khai báo `Location`, `Idempotent-Replayed`, `Retry-After`. | Code trả thêm `X-Request-ID` (mọi endpoint Flask), `Cache-Control: no-store` (`auth/token`), `Cache-Control: private, no-store` (`reviews/me`), `WWW-Authenticate: Bearer` (`401`), `X-HotelGenie-Places-Origin` (`nearby-places`). | Đã tài liệu hóa trong Quickstart & Lifecycle Plan. |

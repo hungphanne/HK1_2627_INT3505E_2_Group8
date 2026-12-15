@@ -43,15 +43,15 @@ HotelGenie cung cấp bộ **17 public REST operations** (qua API Gateway `/api/
 
 | Persona Consumer | Vai trò | API đang tiêu thụ | Nhu cầu & Kỳ vọng chính |
 | --- | --- | --- | --- |
-| **1. Frontend Web App (`frontend/`: React 19 + Vite 6 + React Router 7 + Leaflet)** *(Internal First-Party — Đã tích hợp trên `f4c60fa`)* | Ứng dụng đặt phòng cho khách du lịch: trang chủ AI search/recommendation, bản đồ split view, chi tiết phòng/nearby, tài khoản, lịch sử booking phân nhóm & viết/xem đánh giá | Toàn bộ **17 public endpoints** `/api/v1/*` (qua Vite proxy `/api` & `/healthz`) | Hợp đồng ổn định, JSON nhất quán, lỗi RFC 9457, `needs_clarification`, `Idempotency-Key` ở màn hình xác nhận, `booking_id` và `GET /reviews/me` cho luồng đánh giá sau lưu trú. |
-| **2. QA / Automation & Integration Consumers** | Bộ kiểm thử Postman/Newman (52 requests Core), Pytest Gateway, Locust load suite | Các public endpoints qua Gateway `:8080` / `:18285` | Schema chặt (`additionalProperties: false`), status code nhất quán (`201`, `401`, `404`, `409`, `422`), header `X-Request-ID` và `Idempotent-Replayed`. |
+| **1. Validation hợp đồng** | Schema và ví dụ đạt validator | OpenAPI, event validator, generator | QA | 17 public, 3 internal, 4 event schemas PASS. Generator tái tạo 57 request Core/Review. | Chạy trước release |
+| **2. QA / Automation & Integration Consumers** | Bộ kiểm thử Postman/Newman (57 request Core/Review), Pytest Gateway, Locust load suite | Các public endpoints qua Gateway `:8080` / `:18285` | Schema chặt (`additionalProperties: false`), status code nhất quán (`201`, `401`, `404`, `409`, `422`), header `X-Request-ID` và `Idempotent-Replayed`. |
 | **3. Internal Service Consumers** *(Service-to-Service)* | `booking-service` ↔ `hotel-service`, `review-service` → `booking-service`, `ai-service` → `hotel-service`, `review-service` ↔ `ai-service` | `/internal/v1/rooms/{id}/booking-snapshot`, `/internal/v1/availability/check`, `/internal/v1/bookings/{id}/review-eligibility`, Redis Streams | Tách biệt hoàn toàn JWT người dùng và `INTERNAL_JWT_SECRET`, timeout ngân sách chặt (2s internal, 13s AI), at-least-once + idempotent consumer. |
 
 ### 3.2. Nhóm Consumer mục tiêu trong tương lai (Đề xuất mở rộng)
 
 | Persona Consumer | Động lực tích hợp | Giá trị API mang lại | Khoảng trống hiện tại (Chưa triển khai) |
 | --- | --- | --- | --- |
-| **4. Đối tác OTA / Travel Aggregator / Chatbot du lịch** | Nhúng tính năng tìm kiếm tiếng Việt & xếp hạng khách sạn theo POI của HotelGenie vào kênh bán ngoài | Giảm chi phí xây dựng NLP + Geo ranking; dùng thẳng `ai/searches`, `ai/recommendations`, `bookings`. | Cần thêm cơ chế cấp API Key / OAuth2 client credentials cho đối tác, Rate limiting theo tenant và Webhook khi booking/review đổi trạng thái. |
+| **4. Hiệu năng Core** | p95 và 5xx trên workload cố định | Locust | Trước release | Lịch sử f4c60fa: 50u p95 200–230 ms, 0–0,04% lỗi; 100u p95 3.800 ms, 99 HTTP 503 (1,36%). [Báo cáo](performance-report.md) | p95 < 300 ms, 5xx < 0,5% ở tải mục tiêu |
 | **5. Hotelier / PMS (Quản lý khách sạn)** | Đồng bộ danh mục phòng, cập nhật giá và theo dõi đánh giá/công suất | Tự động đẩy phòng lên HotelGenie, nhận phản hồi kiểm duyệt review. | Hiện chưa có API CRUD cho `hotelier`/`admin` (`role` trong `auth-service` hiện chỉ mở cho `"customer"`). |
 
 ---
@@ -75,10 +75,10 @@ Bảng KPI dưới đây phân biệt rạch ròi giữa **Nhóm A: KPI đã đo
 
 | Tên KPI | Công thức đo | Nguồn dữ liệu / Công cụ | Chu kỳ & Người phụ trách | Kết quả quan sát được (Ghi rõ phạm vi) | Mục tiêu đề xuất |
 | --- | --- | --- | --- | --- | --- |
-| **1. Tỷ lệ tuân thủ Hợp đồng API & Event** | `(Số operation & schema pass validate / Tổng số khai báo) × 100%` | `docs/contracts/validate_contracts.py` & `npm --prefix tests/postman run check` | Mỗi PR / CI (TV3 / QA) | **Đã đo trên `f4c60fa`:** `100%` (17/17 public ops, 3/3 internal ops, 4/4 event schemas & 52/52 Postman Core requests khớp spec). | `100%` |
-| **2. Tỷ lệ đạt kiểm thử hồi quy tự động** | `(Số ca test đạt / Tổng ca test chạy) × 100%` | GitHub Actions CI + `scripts/run-week15-tests.ps1` + `frontend` unit test | Mỗi PR / Trước release (TV1 / QA) | **Đã đo:** `219/219` offline audit (`4d18679`); `317/317` baseline `c59a772`; `286/286` tích hợp `809131b`; Frontend có `5/5` API client unit test (`frontend/tests/api.test.js`, fetch mock). | `100%` (0 skipped) |
+| **1. Validation hợp đồng** | Schema và ví dụ đạt validator | OpenAPI, event validator, generator | QA | 17 public, 3 internal, 4 event schemas PASS. Generator tái tạo 57 request Core/Review. | Chạy trước release |
+| **2. Tỷ lệ đạt kiểm thử hồi quy tự động** | `(Số ca test đạt / Tổng ca test chạy) × 100%` | GitHub Actions CI + `scripts/run-week15-tests.ps1` + `frontend` unit test | Mỗi PR / Trước release (TV1 / QA) | **Đã đo:** `219/219` offline audit (`4d18679`); `317/317` baseline `c59a772`; `286/286` tích hợp `809131b`; Frontend có `6/6` API client unit test (`frontend/tests/api.test.js`, fetch mock). | `100%` (0 skipped) |
 | **3. Tỷ lệ sai lệch đặt trùng phòng (Overbooking Rate)** | `Số cặp booking confirmed giao nhau trên cùng room_id / Tổng booking` | `tests/test_core_api.py` (concurrent booking test) + PostgreSQL GiST | Mỗi release (TV4) | **Đã đo:** `0` vi phạm overbooking trong các test cạnh tranh ([`BOOKING-001-FIX.md`](../../BOOKING-001-FIX.md)). | `0%` |
-| **4. Độ trễ p95 & Tỷ lệ lỗi hệ thống dưới tải** | `p95(response_time_ms)` và `(Số request 5xx / Tổng request) × 100%` *(tách riêng `409` nghiệp vụ)* | `tests/performance/run_perf_suite.py` (Locust) | Trước release (TV3 / Member A) | **Có công cụ đo**, chưa có lượt đo mới trên `f4c60fa`. *Tham khảo lịch sử PR #22 (`3aba9e1`, seed 2 KS):* 50 users đạt p95 `250–290 ms`; 100 users đạt p95 `2.300 ms` và 65 lỗi `503`. | Core p95 `< 300 ms` ở tải mục tiêu; lỗi `5xx < 0.5%` |
+| **4. Hiệu năng Core** | p95 và 5xx trên workload cố định | Locust | Trước release | Lịch sử f4c60fa: 50u p95 200–230 ms, 0–0,04% lỗi; 100u p95 3.800 ms, 99 HTTP 503 (1,36%). [Báo cáo](performance-report.md) | p95 < 300 ms, 5xx < 0,5% ở tải mục tiêu |
 | **5. Độ sẵn sàng AI Search khi gọi Gemini live** | `Số lần gọi live trả 200 đúng schema / Tổng số lần thử` | Kiểm chứng thủ công live Gemini | Trước demo live (TV5) | **Mẫu quan sát nhỏ (không phải SLA):** `4/5` thành công (1 lần `503`) ở `W15-INTEGRATION-ACCEPTANCE.md` (tăng so với `3/5` trước khi thêm retry ở `AI-RESILIENCE.md`). | `>= 95%` (phụ thuộc SLA nhà cung cấp) |
 
 ### 5.2. Nhóm B — KPI đề xuất cho giai đoạn vận hành thực tế (Chưa đo được vì thiếu Telemetry Production)
@@ -98,7 +98,7 @@ Bảng KPI dưới đây phân biệt rạch ròi giữa **Nhóm A: KPI đã đo
 Theo [`W15-RELEASE-AUDIT.md`](../../W15-RELEASE-AUDIT.md) và cập nhật hợp nhất tại `f4c60fa`:
 - **Đã triển khai trên `integration/w15-product` (`f4c60fa`):**
   - Toàn bộ 5 microservices backend (**17 public operations** qua Gateway, **3 internal operations**), PostgreSQL schema/migration (`001`–`007`), Redis Streams + Outbox/Consumer/DLQ, 4 tính năng AI (Search, Moderation, Nearby `seed`/`osm_snapshot`/`osm_live`, Recommendation Engine), ràng buộc review gắn `booking_id` + `GET /api/v1/reviews/me`, cùng bộ QA (Pytest + Postman/Newman) và công cụ đo tải Locust.
-  - **Frontend MVP (`frontend/`):** Đã gộp mã nguồn React 19 + Vite 6 + React Router 7 + Leaflet (`package-lock.json` đầy đủ, 5/5 unit test API client với fetch mock) và tài liệu demo kết hợp [`docs/booking-review-demo.md`](../booking-review-demo.md).
+  - **Frontend MVP (`frontend/`):** Đã gộp mã nguồn React 19 + Vite 6 + React Router 7 + Leaflet (`package-lock.json` đầy đủ, 6/6 unit test API client với fetch mock) và tài liệu demo kết hợp [`docs/booking-review-demo.md`](../booking-review-demo.md).
 - **Chưa hoàn thiện / Ngoài phạm vi cam kết:**
   1. **Nghiệm thu trình duyệt Frontend End-to-End:** Theo [`frontend/README.md`](../../frontend/README.md), kiểm thử trình duyệt end-to-end với backend thật là danh sách smoke test thủ công cần xác nhận khi chạy demo; không tự ý gắn nhãn browser E2E PASS khi chưa chạy đủ kịch bản.
   2. **Bằng chứng tải & Newman trên SHA cuối (`f4c60fa`):** Đang chờ chạy và lưu artifact vào `docs/week15/evidence/release/` trên đúng commit phát hành.

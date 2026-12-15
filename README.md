@@ -175,3 +175,7 @@ Danh sách công việc: `docs/implementation/tasks.csv` (IMP-01 → IMP-16), m�
 - Merge bằng **Create a merge commit** để giữ lịch sử commit của từng người.
 - PR ghi `Closes #<issue>` và liệt kê file đã sửa.
 - Không commit `.env`, API key Gemini hay mật khẩu.
+
+## Nghiệm thu cuối Tuần 15
+
+Xem [kết quả kiểm thử, bằng chứng và giới hạn của ứng viên](W15-FINAL-ACCEPTANCE.md).

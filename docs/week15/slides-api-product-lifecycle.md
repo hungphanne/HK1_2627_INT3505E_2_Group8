@@ -11,8 +11,8 @@
 > **API `/api/v1` là một sản phẩm phục vụ đa Consumer — có hợp đồng rõ ràng, bảo toàn tính đúng đắn dữ liệu và bộ KPI đánh giá minh bạch.**
 
 ### 1. API Consumer của HotelGenie
-- **Frontend MVP (`frontend/`, đã hợp nhất ở `f4c60fa`):** React 19 + Vite 6 + React Router 7 + Leaflet; tiêu thụ đủ **17 public operations** qua Vite proxy (`/api`, `/healthz`).
-- **QA & Internal Services:** Postman/Newman (52 reqs Core), Pytest, Locust; **3 internal operations** `/internal/v1/*` (`booking-snapshot`, `availability/check`, `review-eligibility`) và Redis Streams.
+- **Frontend MVP (`frontend/`, đã hợp nhất ở `f4c60fa`):** React 19 + Vite 6 + React Router 7 + Leaflet; gọi các public operation phục vụ luồng UI qua Vite proxy (`/api`, `/healthz`).
+- **QA & Internal Services:** Postman/Newman (57 request Core/Review), Pytest, Locust; **3 internal operations** `/internal/v1/*` (`booking-snapshot`, `availability/check`, `review-eligibility`) và Redis Streams.
 - **Mục tiêu tương lai (Đề xuất):** Đối tác OTA / Chatbot du lịch; Hệ thống PMS/Hotelier (chưa có API admin).
 
 ### 2. Giá trị cốt lõi trên 17 Public Operations (5 domains)
@@ -24,9 +24,9 @@
 
 | Nhóm KPI | Chỉ số | Thực tế (`f4c60fa`) / Mục tiêu đề xuất |
 | --- | --- | --- |
-| **Đã đo / Có công cụ** | Tuân thủ OpenAPI & Event Schema | **100%** (17 public, 3 internal, 4 events, 52 Postman Core reqs) |
-| **Đã đo / Có công cụ** | Kiểm thử hồi quy & Frontend unit | **219/219** offline audit (`4d18679`); **0** overbooking; **5/5** Frontend API unit test |
-| **Có công cụ (chờ đo SHA cuối)** | Độ trễ p95 & Tỷ lệ lỗi `5xx` (Locust) | Mục tiêu Core p95 `< 300 ms`, `5xx < 0.5%` *(PR #22 cũ: 50u p95 250–290 ms)* |
+| **Đã đo / Có công cụ** | Validation OpenAPI & Event Schema | Validator PASS 17 public, 3 internal, 4 event schemas. Collection sinh 57 request Core/Review. |
+| **Đã đo** | Frontend API client và conflict probe | 6/6 unit tests; probe f4c60fa ghi 1×201, 9×409 |
+| **Lịch sử f4c60fa** | Core Locust | 50u p95 200–230 ms; 100u p95 3.800 ms, 1,36% lỗi |
 | **Đề xuất (Production)** | TTFSB, Uptime, Moderation p95, v1→v2 % | TTFSB `< 15 phút`, Uptime `>= 99.5%`, Moderation `< 5s` |
 
 ---
@@ -47,16 +47,16 @@
       │
 [4. Đặt phòng] POST /api/v1/bookings + Bearer + Idempotency-Key ──► 201 + Location (409 nếu trùng)
       │
-[5. Hủy & ĐG]  GET/PATCH /bookings/{id} → POST /reviews (booking_id) & GET /reviews/me
+[5. Đánh giá] Lượt đã checkout riêng → POST /reviews (booking_id) & GET /reviews/me
 ```
 
 ### 2. Công cụ Self-Service & Ví dụ đã kiểm chứng
 - **3 Chế độ Demo & Swagger/Prism:** Offline Seed (`:8080`), GeoData Đà Nẵng (`:18367`), Booking–Review + Frontend (`:18285` / `:15285`), cùng Swagger UI (`docs/contracts/swagger.html`).
-- **19 Ví dụ JSON chuẩn hóa ([`docs/week15/examples/`](./examples/01-auth-register.request.json)):** Pass 100% `OAS30Validator` trên `f4c60fa` (bao gồm `POST /reviews` có `booking_id`, `GET /reviews/me`, `409 BOOKING_NOT_ELIGIBLE`) và `FakeGeminiAdapter`.
+- **19/19 ví dụ JSON PASS schema.** Kết quả HTTP ghi riêng trong báo cáo nghiệm thu.
 
 ### 3. Kết quả kiểm toán tính nhất quán (README ↔ OpenAPI ↔ Implementation)
 - **Đã cập nhật vào `README.md`:** Bổ sung `17 public / 3 internal ops`, `booking_id`, `GET /reviews/me`, hướng dẫn chạy `frontend/`, `docs/booking-review-demo.md`.
-- **Ghi nhận minh bạch để đồng bộ contract:** OpenAPI example ghi `expires_in: 3600` (code `900s`), `Problem` thực tế trả `type: "about:blank"`, code trả thêm `X-Request-ID`, `Cache-Control: private, no-store` (`/reviews/me`), `X-HotelGenie-Places-Origin`, và `GET /hotels` (`422`) vs. `/hotels/{id}/rooms` (`400`).
+- **Ghi nhận minh bạch để đồng bộ contract:** OpenAPI và code ghi expires_in: 900, `Problem` thực tế trả `type: "about:blank"`, code trả thêm `X-Request-ID`, `Cache-Control: private, no-store` (`/reviews/me`), `X-HotelGenie-Places-Origin`, và `GET /hotels` (`422`) vs. `/hotels/{id}/rooms` (`400`).
 
 ---
 
@@ -67,7 +67,7 @@
 
 ### 1. Breaking Change Thực tế & Lộ trình Migration v1 → v2
 - **Case study thực tế (`628c699` / `f4c60fa`):** `POST /api/v1/reviews` thêm `booking_id` bắt buộc (`400 INVALID_REQUEST` nếu thiếu, `409 BOOKING_NOT_ELIGIBLE` nếu chưa check-out) → buộc cập nhật đồng bộ `frontend/src/main.jsx` & test; trong khi `GET /api/v1/reviews/me` (endpoint mới) và `007_review_booking.sql` (`booking_id` nullable) là **backward-compatible**.
-- **Bài học Post-GA & Kịch bản `Booking` v1 → v2 (Đề xuất):** Khi đã có đối tác ngoài, breaking change (như đổi `total_price_vnd` → `pricing{}` & `stay{}`) **không được sửa đè v1**; phải Dual-Run `/api/v1` + `/api/v2` chung DB (Expand–Contract) + header `Deprecation: true`, `Sunset`, `Link` (RFC 8594/9745) qua 5 giai đoạn.
+- **Bài học Post-GA & Kịch bản `Booking` v1 → v2 (Đề xuất):** Khi đã có đối tác ngoài, breaking change (như đổi `total_price_vnd` → `pricing{}` & `stay{}`) **không được sửa đè v1**; phải Dual-Run `/api/v1` + `/api/v2` chung DB (Expand–Contract) + header `Deprecation: @1806537599`, `Sunset`, `Link` (RFC 8594/9745) qua 5 giai đoạn.
 
 ### 2. Vận hành Dịch vụ: Đã triển khai vs. Đề xuất & Xử lý Sự cố / Rollback
 

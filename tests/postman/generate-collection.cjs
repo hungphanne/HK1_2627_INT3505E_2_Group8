@@ -24,6 +24,7 @@ const names = [
   "Security",
   "Validation",
   "Business Rules",
+  "Reviews",
 ];
 const folders = Object.fromEntries(
   names.map((name) => [name, { name, item: [] }]),
@@ -40,6 +41,10 @@ function resolveSchema(schema) {
     if (!referenced)
       throw new Error(`Unsupported schema reference: ${schema.$ref}`);
     return resolveSchema(referenced);
+  }
+  if (schema.nullable === true && typeof schema.type === "string") {
+    const { nullable, type, ...constraints } = schema;
+    return { ...resolveSchema(constraints), type: [type, "null"] };
   }
   if (
     "nullable" in schema ||
@@ -72,9 +77,9 @@ function event(listen, source) {
 function add(folder, name, id, status, options = {}) {
   const { route, method, operation } = operations.get(id);
   const content = operation.responses[status]?.content;
-  const [media, { schema }] = Object.entries(content || {})[0] || [];
-  const ref = schema?.$ref?.split("/").at(-1);
-  if (!ref || expectations[name])
+  const [media, { schema } = {}] = Object.entries(content || {})[0] || [];
+  const ref = schema?.$ref?.split("/").at(-1) ?? id + status;
+  if (!schema || expectations[name])
     throw new Error(`Missing contract response or duplicate name: ${name}`);
   if (!schemas[ref]) schemas[ref] = resolveSchema(schema);
   expectations[name] = { status, media, schema: ref, code: options.code };
@@ -706,6 +711,41 @@ add(
   },
 );
 
+// The Core suite creates and cancels this booking before the Review checks.
+const cancelledReview = {
+  booking_id: "{{booking_id}}",
+  hotel_id: "{{hotel_id}}",
+  rating: 5,
+  content: "Excellent stay",
+};
+add("Reviews", "Require login for private review history", "listMyReviews", 401, {
+  code: "UNAUTHORIZED",
+});
+add("Reviews", "Require booking_id when submitting a review", "submitReview", 400, {
+  token: owner,
+  code: "INVALID_REQUEST",
+  body: { hotel_id: "{{hotel_id}}", rating: 5, content: "Excellent stay" },
+});
+add("Reviews", "Reject review for a cancelled booking", "submitReview", 409, {
+  token: owner,
+  code: "BOOKING_NOT_ELIGIBLE",
+  body: cancelledReview,
+});
+add("Reviews", "Read private review history for the new account", "listMyReviews", 200, {
+  token: owner,
+  check: (body, { test }) =>
+    test("Rejected submissions leave the private history empty", () => {
+      pm.expect(body.data).to.deep.equal([]);
+      pm.expect(pm.response.headers.get("Cache-Control")).to.equal("private, no-store");
+    }),
+});
+add("Reviews", "Read approved reviews for a hotel", "listApprovedReviews", 200, {
+  check: (body, { test }) =>
+    test("Public reviews omit booking IDs", () => {
+      pm.expect(body.data.every((review) => !Object.hasOwn(review, "booking_id"))).to.equal(true);
+    }),
+});
+
 function buildCommonChecks(expected) {
   const responseSchemas = {
     [expected.schema]: schemas[expected.schema],
@@ -751,7 +791,7 @@ const collection = {
   info: {
     name: "HotelGenie Core API",
     description:
-      "Generated from generate-collection.cjs and the Core responses in the public OpenAPI contract.",
+      "Generated from generate-collection.cjs and the Core and Review responses in the public OpenAPI contract.",
     schema:
       "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
   },

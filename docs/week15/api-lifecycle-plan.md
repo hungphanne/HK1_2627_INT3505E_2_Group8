@@ -154,10 +154,12 @@ Khi `/api/v1/bookings` chuyển sang trạng thái `deprecated`, Gateway hoặc 
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
-Deprecation: true
+Deprecation: @1806537599
 Sunset: Wed, 30 Jun 2027 23:59:59 GMT
 Link: <https://docs.hotelgenie.local/migrations/v1-to-v2>; rel="deprecation"; type="text/html"
 ```
+
+Mốc Sunset theo HTTP-date và đứng sau mốc Deprecation (Structured Field Date).
 
 #### 6.3. Lộ trình chuyển đổi 5 giai đoạn & Kênh thông báo Consumer
 
@@ -270,7 +272,7 @@ Link: <https://docs.hotelgenie.local/migrations/v1-to-v2>; rel="deprecation"; ty
    # 4. Kiểm chứng lại toàn bộ hệ thống sau rollback
    .\.venv\Scripts\python.exe -B tests/smoke.py --project <project> --env-file <env-file>
    ```
-3. **Rollback Database (Nếu lỡ có thay đổi schema):** Vì `infra/db/migrate.py` áp dụng migration tiến một chiều (`001`–`007`), mọi thay đổi DB ở bản mới phải tuân thủ **Expand-only** (tương thích ngược với code cũ, như `007_review_booking.sql` thêm cột `booking_id` nullable) để code cũ sau rollback vẫn đọc/ghi được. Trường hợp bất khả kháng làm hỏng cấu trúc cột, khôi phục từ bản `pg_dump` ngay trước khi release.
+3. **Rollback Database (Nếu lỡ có thay đổi schema):** Vì `infra/db/migrate.py` áp dụng migration tiến một chiều (`001`–`007`), mọi thay đổi DB ở bản mới phải tuân thủ **Expand-only** (tương thích ngược với code cũ, như `007_review_booking.sql` thêm cột `booking_id` nullable) để code cũ sau rollback vẫn đọc/ghi được. Trường hợp bất khả kháng làm hỏng cấu trúc cột, chọn một DB riêng để restore bản dump tiền release. Nếu quay về code trước 007, quy tắc Review cũ có thể lại cho phép các bản ghi thiếu booking_id. Giữ schema 007 khi rollback ứng dụng và kiểm tra hành vi của SHA rollback. Rehearsal restore thuộc kế hoạch vận hành.
 
 #### 4.3. Bảo trì sau triển khai (Post-Deployment Maintenance — Đề xuất)
 - **Xoay vòng bí mật định kỳ (Secret Rotation):** Thay mới `JWT_SECRET`, `INTERNAL_JWT_SECRET` và `GEMINI_API_KEY` định kỳ (lưu ý: khi đổi `JWT_SECRET` ở bản v1 hiện tại dùng HS256 một khóa, mọi access token đang sống tối đa 15 phút sẽ bị từ chối `401` và người dùng cần đăng nhập lại; bản tương lai nên hỗ trợ dual-key `kid` để xoay vòng không gián đoạn).

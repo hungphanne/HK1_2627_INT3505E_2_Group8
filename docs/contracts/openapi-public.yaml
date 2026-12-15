@@ -2,10 +2,10 @@ openapi: 3.0.3
 info:
   title: HotelGenie Public API
   version: 1.0.0
-  description: Hợp đồng thiết kế v1.0 (draft). API công khai qua gateway; chưa triển khai.
+  description: Hợp đồng API công khai v1 phục vụ qua Gateway HotelGenie.
 servers:
 - url: http://localhost:8080
-  description: Gateway demo (đề xuất; kiểm chứng khi Compose có thật)
+  description: Gateway Docker Compose mặc định
 - url: http://127.0.0.1:4010
   description: Prism mock server – demo tuần 12 (docs/08-development-testing.md)
 tags:
@@ -91,7 +91,7 @@ paths:
               example:
                 access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.demo.signature
                 token_type: Bearer
-                expires_in: 3600
+                expires_in: 900
         '400':
           description: Dữ liệu không hợp lệ
           content:

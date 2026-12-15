@@ -64,6 +64,8 @@ Toàn bộ các nhóm kiểm thử tự động trên `f4c60fa` đạt **100% PA
 
 ## 4. Độ phủ mã nguồn (Coverage) và những phần CHƯA được kiểm thử
 
+Kết quả và collection trong báo cáo này thuộc baseline f4c60fa. Collection ứng viên mở rộng thành 57 request Core/Review. Xem [nghiệm thu ứng viên](../../W15-FINAL-ACCEPTANCE.md).
+
 ### 4.1. Độ phủ đã đo (`pytest-cov --cov-branch`, 224 unit tests trên host)
 Nguồn: [evidence/qa/coverage.json](evidence/qa/coverage.json).
 

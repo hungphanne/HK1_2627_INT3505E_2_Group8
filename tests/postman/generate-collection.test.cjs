@@ -11,7 +11,7 @@ test("each request has one self-contained post-response script", () => {
     path.join(__dirname, "hotelgenie-core.postman_collection.json"), "utf8"));
   assert.equal(collection.event, undefined);
   const requests = collection.item.flatMap(folder => folder.item);
-  assert.equal(requests.length, 52);
+  assert.equal(requests.length, 57);
   for (const request of requests) {
     const postResponse = request.event.filter(event => event.listen === "test");
     assert.equal(postResponse.length, 1, request.name);
@@ -45,7 +45,7 @@ test("the generator reproduces the committed collection", async (t) => {
       fs.writeFileSync(path.join(contracts, contract), openapi.replace(/\r?\n/g, newline));
 
       const run = (...args) => execFileSync(process.execPath, [path.join(postman, generator), ...args], { env });
-      assert.match(run("--check").toString(), /52 requests across 7 folders/);
+      assert.match(run("--check").toString(), /57 requests across 8 folders/);
       run();
       assert.equal(fs.readFileSync(path.join(postman, collection), "utf8"), expected);
     });

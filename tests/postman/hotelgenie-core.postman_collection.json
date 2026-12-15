@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "HotelGenie Core API",
-    "description": "Generated from generate-collection.cjs and the Core responses in the public OpenAPI contract.",
+    "description": "Generated from generate-collection.cjs and the Core and Review responses in the public OpenAPI contract.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -3103,6 +3103,282 @@
                   "        pm.expect(body.data).to.deep.equal([read(\"cancelled_booking\")]);",
                   "        pm.expect(body.pagination.total).to.equal(1);",
                   "      }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "Require login for private review history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/me",
+            "description": "OpenAPI operation: listMyReviews. Expected HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expected = {\"status\":401,\"media\":\"application/problem+json\",\"schema\":\"Problem\",\"code\":\"UNAUTHORIZED\"};",
+                  "const schemas = {\"Problem\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"type\",\"title\",\"status\",\"detail\",\"code\",\"request_id\"],\"properties\":{\"type\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"status\":{\"type\":\"integer\"},\"detail\":{\"type\":\"string\"},\"instance\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"},\"request_id\":{\"type\":\"string\"},\"errors\":{\"type\":\"array\",\"description\":\"Lỗi theo từng field, chỉ có ở 400/422 validation\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"field\",\"message\"],\"properties\":{\"field\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}}}};",
+                  "pm.test(\"HTTP \" + expected.status, () => pm.response.to.have.status(expected.status));",
+                  "const media = (pm.response.headers.get(\"Content-Type\") || \"\").split(\";\")[0].trim().toLowerCase();",
+                  "pm.test(\"Content-Type \" + expected.media, () => pm.expect(media).to.equal(expected.media));",
+                  "pm.test(\"OpenAPI schema \" + expected.schema, () => pm.response.to.have.jsonSchema(schemas[expected.schema]));",
+                  "if (expected.code && pm.response.code === expected.status && media === expected.media) {",
+                  "  pm.test(\"Problem code, status and request ID match the response\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.code).to.equal(expected.code);",
+                  "    pm.expect(problem.status).to.equal(expected.status);",
+                  "    pm.expect(problem.request_id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(problem.request_id).to.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "  });",
+                  "}",
+                  "if (expected.status === 401) {",
+                  "  pm.test(\"401 includes the Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Require booking_id when submitting a review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews",
+            "description": "OpenAPI operation: submitReview. Expected HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotel_id\": \"{{hotel_id}}\",\n  \"rating\": 5,\n  \"content\": \"Excellent stay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expected = {\"status\":400,\"media\":\"application/problem+json\",\"schema\":\"Problem\",\"code\":\"INVALID_REQUEST\"};",
+                  "const schemas = {\"Problem\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"type\",\"title\",\"status\",\"detail\",\"code\",\"request_id\"],\"properties\":{\"type\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"status\":{\"type\":\"integer\"},\"detail\":{\"type\":\"string\"},\"instance\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"},\"request_id\":{\"type\":\"string\"},\"errors\":{\"type\":\"array\",\"description\":\"Lỗi theo từng field, chỉ có ở 400/422 validation\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"field\",\"message\"],\"properties\":{\"field\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}}}};",
+                  "pm.test(\"HTTP \" + expected.status, () => pm.response.to.have.status(expected.status));",
+                  "const media = (pm.response.headers.get(\"Content-Type\") || \"\").split(\";\")[0].trim().toLowerCase();",
+                  "pm.test(\"Content-Type \" + expected.media, () => pm.expect(media).to.equal(expected.media));",
+                  "pm.test(\"OpenAPI schema \" + expected.schema, () => pm.response.to.have.jsonSchema(schemas[expected.schema]));",
+                  "if (expected.code && pm.response.code === expected.status && media === expected.media) {",
+                  "  pm.test(\"Problem code, status and request ID match the response\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.code).to.equal(expected.code);",
+                  "    pm.expect(problem.status).to.equal(expected.status);",
+                  "    pm.expect(problem.request_id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(problem.request_id).to.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "  });",
+                  "}",
+                  "if (expected.status === 401) {",
+                  "  pm.test(\"401 includes the Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject review for a cancelled booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews",
+            "description": "OpenAPI operation: submitReview. Expected HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"booking_id\": \"{{booking_id}}\",\n  \"hotel_id\": \"{{hotel_id}}\",\n  \"rating\": 5,\n  \"content\": \"Excellent stay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expected = {\"status\":409,\"media\":\"application/problem+json\",\"schema\":\"Problem\",\"code\":\"BOOKING_NOT_ELIGIBLE\"};",
+                  "const schemas = {\"Problem\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"type\",\"title\",\"status\",\"detail\",\"code\",\"request_id\"],\"properties\":{\"type\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"status\":{\"type\":\"integer\"},\"detail\":{\"type\":\"string\"},\"instance\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"},\"request_id\":{\"type\":\"string\"},\"errors\":{\"type\":\"array\",\"description\":\"Lỗi theo từng field, chỉ có ở 400/422 validation\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"field\",\"message\"],\"properties\":{\"field\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}}}};",
+                  "pm.test(\"HTTP \" + expected.status, () => pm.response.to.have.status(expected.status));",
+                  "const media = (pm.response.headers.get(\"Content-Type\") || \"\").split(\";\")[0].trim().toLowerCase();",
+                  "pm.test(\"Content-Type \" + expected.media, () => pm.expect(media).to.equal(expected.media));",
+                  "pm.test(\"OpenAPI schema \" + expected.schema, () => pm.response.to.have.jsonSchema(schemas[expected.schema]));",
+                  "if (expected.code && pm.response.code === expected.status && media === expected.media) {",
+                  "  pm.test(\"Problem code, status and request ID match the response\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.code).to.equal(expected.code);",
+                  "    pm.expect(problem.status).to.equal(expected.status);",
+                  "    pm.expect(problem.request_id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(problem.request_id).to.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "  });",
+                  "}",
+                  "if (expected.status === 401) {",
+                  "  pm.test(\"401 includes the Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read private review history for the new account",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/me",
+            "description": "OpenAPI operation: listMyReviews. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expected = {\"status\":200,\"media\":\"application/json\",\"schema\":\"listMyReviews200\"};",
+                  "const schemas = {\"listMyReviews200\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"data\",\"pagination\"],\"properties\":{\"data\":{\"type\":\"array\",\"items\":{\"allOf\":[{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"id\",\"user_id\",\"hotel_id\",\"rating\",\"content\",\"moderation_status\",\"created_at\"],\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"user_id\":{\"type\":\"string\",\"format\":\"uuid\"},\"hotel_id\":{\"type\":\"string\",\"format\":\"uuid\"},\"booking_id\":{\"format\":\"uuid\",\"description\":\"Owner responses only. Null for legacy reviews.\",\"type\":[\"string\",\"null\"]},\"rating\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5},\"content\":{\"type\":\"string\"},\"moderation_status\":{\"type\":\"string\",\"enum\":[\"pending\",\"approved\",\"flagged\",\"rejected\"]},\"sentiment\":{\"enum\":[\"positive\",\"neutral\",\"negative\",null],\"description\":\"Cảm xúc do AI xác định; null khi đang pending\",\"type\":[\"string\",\"null\"]},\"moderation_reason\":{\"description\":\"Lý do kiểm duyệt do AI đưa ra (event review.moderated); null khi đang pending\",\"type\":[\"string\",\"null\"]},\"created_at\":{\"type\":\"string\",\"format\":\"date-time\"}}},{\"type\":\"object\",\"required\":[\"booking_id\"]}]}},\"pagination\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"page\",\"per_page\",\"total\",\"total_pages\"],\"properties\":{\"page\":{\"type\":\"integer\",\"minimum\":1},\"per_page\":{\"type\":\"integer\",\"minimum\":1},\"total\":{\"type\":\"integer\",\"minimum\":0},\"total_pages\":{\"type\":\"integer\",\"minimum\":0}}}}}};",
+                  "pm.test(\"HTTP \" + expected.status, () => pm.response.to.have.status(expected.status));",
+                  "const media = (pm.response.headers.get(\"Content-Type\") || \"\").split(\";\")[0].trim().toLowerCase();",
+                  "pm.test(\"Content-Type \" + expected.media, () => pm.expect(media).to.equal(expected.media));",
+                  "pm.test(\"OpenAPI schema \" + expected.schema, () => pm.response.to.have.jsonSchema(schemas[expected.schema]));",
+                  "if (expected.code && pm.response.code === expected.status && media === expected.media) {",
+                  "  pm.test(\"Problem code, status and request ID match the response\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.code).to.equal(expected.code);",
+                  "    pm.expect(problem.status).to.equal(expected.status);",
+                  "    pm.expect(problem.request_id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(problem.request_id).to.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "  });",
+                  "}",
+                  "if (expected.status === 401) {",
+                  "  pm.test(\"401 includes the Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));",
+                  "}",
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { test }) =>",
+                  "    test(\"Rejected submissions leave the private history empty\", () => {",
+                  "      pm.expect(body.data).to.deep.equal([]);",
+                  "      pm.expect(pm.response.headers.get(\"Cache-Control\")).to.equal(\"private, no-store\");",
+                  "    }))(pm.response.json(), { get, put, read, header, test });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read approved reviews for a hotel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, application/problem+json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/hotels/{{hotel_id}}/reviews",
+            "description": "OpenAPI operation: listApprovedReviews. Expected HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expected = {\"status\":200,\"media\":\"application/json\",\"schema\":\"ReviewList\"};",
+                  "const schemas = {\"ReviewList\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"data\",\"pagination\"],\"properties\":{\"data\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"id\",\"user_id\",\"hotel_id\",\"rating\",\"content\",\"moderation_status\",\"created_at\"],\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"user_id\":{\"type\":\"string\",\"format\":\"uuid\"},\"hotel_id\":{\"type\":\"string\",\"format\":\"uuid\"},\"booking_id\":{\"format\":\"uuid\",\"description\":\"Owner responses only. Null for legacy reviews.\",\"type\":[\"string\",\"null\"]},\"rating\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5},\"content\":{\"type\":\"string\"},\"moderation_status\":{\"type\":\"string\",\"enum\":[\"pending\",\"approved\",\"flagged\",\"rejected\"]},\"sentiment\":{\"enum\":[\"positive\",\"neutral\",\"negative\",null],\"description\":\"Cảm xúc do AI xác định; null khi đang pending\",\"type\":[\"string\",\"null\"]},\"moderation_reason\":{\"description\":\"Lý do kiểm duyệt do AI đưa ra (event review.moderated); null khi đang pending\",\"type\":[\"string\",\"null\"]},\"created_at\":{\"type\":\"string\",\"format\":\"date-time\"}}}},\"pagination\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"page\",\"per_page\",\"total\",\"total_pages\"],\"properties\":{\"page\":{\"type\":\"integer\",\"minimum\":1},\"per_page\":{\"type\":\"integer\",\"minimum\":1},\"total\":{\"type\":\"integer\",\"minimum\":0},\"total_pages\":{\"type\":\"integer\",\"minimum\":0}}}}}};",
+                  "pm.test(\"HTTP \" + expected.status, () => pm.response.to.have.status(expected.status));",
+                  "const media = (pm.response.headers.get(\"Content-Type\") || \"\").split(\";\")[0].trim().toLowerCase();",
+                  "pm.test(\"Content-Type \" + expected.media, () => pm.expect(media).to.equal(expected.media));",
+                  "pm.test(\"OpenAPI schema \" + expected.schema, () => pm.response.to.have.jsonSchema(schemas[expected.schema]));",
+                  "if (expected.code && pm.response.code === expected.status && media === expected.media) {",
+                  "  pm.test(\"Problem code, status and request ID match the response\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.code).to.equal(expected.code);",
+                  "    pm.expect(problem.status).to.equal(expected.status);",
+                  "    pm.expect(problem.request_id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(problem.request_id).to.equal(pm.response.headers.get(\"X-Request-ID\"));",
+                  "  });",
+                  "}",
+                  "if (expected.status === 401) {",
+                  "  pm.test(\"401 includes the Bearer challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));",
+                  "}",
+                  "if (pm.response.code === 200) {",
+                  "  const get = (key) => pm.collectionVariables.get(key);",
+                  "  const put = (key, value) => pm.collectionVariables.set(key, value);",
+                  "  const read = (key) => JSON.parse(get(key));",
+                  "  const header = (name) => pm.response.headers.get(name);",
+                  "  const test = (name, check) => pm.test(name, check);",
+                  "  ((body, { test }) =>",
+                  "    test(\"Public reviews omit booking IDs\", () => {",
+                  "      pm.expect(body.data.every((review) => !Object.hasOwn(review, \"booking_id\"))).to.equal(true);",
+                  "    }))(pm.response.json(), { get, put, read, header, test });",
                   "}"
                 ]
               }
