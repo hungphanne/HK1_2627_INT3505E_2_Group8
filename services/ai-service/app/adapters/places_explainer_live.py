@@ -119,14 +119,14 @@ class LivePlacesExplainer:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 raw_body = response.read(262_144)
         except urllib.error.HTTPError as exc:
-            err_detail = exc.read().decode("utf-8", errors="replace")[:300]
+            exc.close()
             if exc.code == 429:
                 raise AIProviderRateLimitError("Gemini API rate limit exceeded") from None
             if exc.code in {500, 502, 503}:
                 raise AIProviderUnavailableError(f"Gemini API HTTP {exc.code}") from None
             if exc.code == 504:
                 raise AIProviderTimeoutError("Gemini API gateway timeout") from None
-            raise AIProviderResponseError(f"Gemini API HTTP {exc.code}: {err_detail}") from None
+            raise AIProviderResponseError(f"Gemini API HTTP {exc.code}") from None
         except (TimeoutError, socket.timeout):
             raise AIProviderTimeoutError("Gemini API request timed out") from None
         except urllib.error.URLError as exc:

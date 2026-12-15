@@ -1,5 +1,6 @@
 import json
 import os
+from time import monotonic
 
 from flask import current_app, jsonify
 
@@ -29,6 +30,9 @@ from ..ports import (
 )
 from ..services import get_nearby_places_for_hotel, search_rooms_natural_language
 
+SEARCH_DEADLINE_SECONDS = 13.0
+MAX_GEMINI_SEARCH_BUDGET_SECONDS = 10.0
+
 
 def _get_gemini_adapter():
     injected = current_app.extensions.get("gemini_adapter")
@@ -47,15 +51,31 @@ def _get_gemini_adapter():
         timeout = validate_timeout_seconds(
             raw_timeout, name="AI_REQUEST_TIMEOUT_SECONDS", error_cls=AIProviderUnavailableError,
         )
-        return LiveGeminiAdapter(api_key=api_key, model=model, timeout_seconds=timeout)
+        search_settings = {
+            name: validate_timeout_seconds(
+                current_app.config.get(name, os.getenv(name, default)),
+                name=name, error_cls=AIProviderUnavailableError,
+            )
+            for name, default in (
+                ("AI_SEARCH_ATTEMPT_TIMEOUT_SECONDS", "5.5"),
+                ("AI_SEARCH_RETRY_BUDGET_SECONDS", "9"),
+            )
+        }
+        budget = search_settings["AI_SEARCH_RETRY_BUDGET_SECONDS"]
+        if budget > MAX_GEMINI_SEARCH_BUDGET_SECONDS:
+            raise AIProviderUnavailableError("AI Search retry budget exceeds 10 seconds")
+        return LiveGeminiAdapter(
+            api_key=api_key, model=model, budget_seconds=budget,
+            timeout_seconds=min(timeout, search_settings["AI_SEARCH_ATTEMPT_TIMEOUT_SECONDS"]),
+        )
     raise AIProviderUnavailableError(f"Unsupported AI_PROVIDER: {provider}")
 
 
-def _get_hotel_client():
+def _get_hotel_client(*, deadline=None):
     injected = current_app.extensions.get("hotel_client")
     if injected is not None:
         return injected
-    return HttpHotelClient()
+    return HttpHotelClient(deadline=deadline)
 
 
 def _get_seed_places_provider():
@@ -190,6 +210,7 @@ def get_nearby_places(hotel_id):
 
 
 def search_hotels_natural_language():
+    deadline = monotonic() + SEARCH_DEADLINE_SECONDS
     body = body_fields("prompt")
     prompt = body["prompt"]
     if not isinstance(prompt, str) or not prompt.strip():
@@ -198,24 +219,27 @@ def search_hotels_natural_language():
         raise InputError(422, "VALIDATION_ERROR", "prompt must not exceed 1000 characters")
 
     try:
+        adapter = _get_gemini_adapter()
         result = search_rooms_natural_language(
             prompt=prompt.strip(),
-            gemini_adapter=_get_gemini_adapter(),
-            hotel_client=_get_hotel_client(),
+            gemini_adapter=adapter,
+            hotel_client=_get_hotel_client(
+                deadline=deadline if isinstance(adapter, LiveGeminiAdapter) else None
+            ),
         )
-    except AIProviderRateLimitError as exc:
-        current_app.logger.warning("ai_provider_rate_limited: %s", exc)
+    except AIProviderRateLimitError:
+        current_app.logger.warning("ai_provider_rate_limited")
         response = problem(429, "AI_RATE_LIMITED", "Too many AI search requests; please retry later")
         response.headers["Retry-After"] = "5"
         return response
-    except AIProviderTimeoutError as exc:
-        current_app.logger.warning("ai_provider_timeout: %s", exc)
+    except AIProviderTimeoutError:
+        current_app.logger.warning("ai_provider_timeout")
         return problem(504, "AI_PROVIDER_TIMEOUT", "AI provider timed out")
-    except AIProviderUnavailableError as exc:
-        current_app.logger.warning("ai_provider_unavailable: %s", exc)
+    except AIProviderUnavailableError:
+        current_app.logger.warning("ai_provider_unavailable")
         return problem(503, "AI_PROVIDER_UNAVAILABLE", "AI provider is temporarily unavailable")
-    except AIProviderResponseError as exc:
-        current_app.logger.warning("ai_provider_response_error: %s", exc)
+    except AIProviderResponseError:
+        current_app.logger.warning("ai_provider_response_error")
         return problem(502, "AI_PROVIDER_ERROR", "AI provider returned an invalid response")
     except DependencyUnavailableError as exc:
         current_app.logger.warning("dependency_unavailable: %s", exc)
