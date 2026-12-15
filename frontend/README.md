@@ -36,7 +36,7 @@ Mở http://127.0.0.1:5173. Nếu dùng gateway khác, thay cổng trước khi 
 | Tài khoản | POST /api/v1/auth/register, POST /api/v1/auth/token, GET /api/v1/users/me |
 | Đặt/hủy | POST /api/v1/bookings, GET /api/v1/bookings, PATCH /api/v1/bookings/{booking_id} |
 | Tên phòng trong lịch sử | GET /api/v1/rooms/{room_id} |
-| Đánh giá | GET /api/v1/hotels/{hotel_id}/reviews, POST /api/v1/reviews |
+| Đánh giá | GET /api/v1/hotels/{hotel_id}/reviews, POST /api/v1/reviews (yêu cầu `booking_id`), GET /api/v1/reviews/me |
 
 Không có mock response trong ứng dụng. JWT lưu trong bộ nhớ; refresh trang sẽ mất phiên. Booking gửi Idempotency-Key, giữ nguyên key khi thử lại cùng lựa chọn trong màn hình xác nhận. Sau lỗi mạng không rõ kết quả, kiểm tra My Bookings trước khi tạo yêu cầu đặt mới. Backend quyết định tồn phòng, quyền truy cập và tổng giá. Các test API client dùng fetch giả lập riêng trong test, không phải nghiệm thu end-to-end. Không có thanh toán, quản trị hay ảnh khách sạn thật vì không có hợp đồng/dữ liệu tương ứng.
 

@@ -37,7 +37,7 @@ def setup(monkeypatch):
     definitions = {
         "Review": Table("reviews", mapping.metadata,
                         Column("id", Uuid, primary_key=True), Column("user_id", Uuid), Column("hotel_id", Uuid),
-                        Column("rating", Integer), Column("content", String), Column("submission_version", Integer),
+                        Column("booking_id", Uuid, unique=True), Column("rating", Integer), Column("content", String), Column("submission_version", Integer),
                         Column("moderation_status", String), Column("sentiment", String),
                         Column("moderation_reason", String), Column("created_at", DateTime(timezone=True), default=now),
                         Column("moderated_at", DateTime(timezone=True))),
@@ -57,10 +57,11 @@ def setup(monkeypatch):
     engine = create_engine("sqlite://")
     mapping.metadata.create_all(engine)
     db = SimpleNamespace(orm=orm, session=sessionmaker(engine))
-    app = review_app.create_app({"TESTING": True, "JWT_SECRET": "r" * 32})
+    app = review_app.create_app({"TESTING": True, "JWT_SECRET": "r" * 32, "INTERNAL_JWT_SECRET": "i" * 32})
     app.extensions["data"].engine.dispose()
     app.extensions["data"] = db
     monkeypatch.setattr(routes, "require_hotel", lambda hotel_id: None)
+    monkeypatch.setattr(routes, "require_eligible_booking", lambda booking_id, hotel_id: None)
     user = uuid4()
     with app.app_context():
         token = issue_jwt(user)
@@ -72,7 +73,7 @@ def setup(monkeypatch):
 
 def submit(ctx, **changes):
     return ctx.client.post("/api/v1/reviews", headers=ctx.headers,
-                           json=dict({"hotel_id": HOTEL, "rating": 4, "content": "Phòng sạch"}, **changes))
+                           json=dict({"hotel_id": HOTEL, "booking_id": str(uuid4()), "rating": 4, "content": "Phòng sạch"}, **changes))
 
 
 def moderation(ctx, review_id, **changes):
@@ -137,6 +138,15 @@ def test_review_content_accepts_contract_boundaries(setup, length):
 def test_auth_required(setup):
     assert setup.client.post("/api/v1/reviews", json={}).status_code == 401
     assert setup.client.post("/api/v1/reviews", headers={"Authorization": "Bearer invalid"}, json={}).status_code == 401
+
+
+def test_legacy_review_has_no_booking_association(setup):
+    review_id = UUID(submit(setup).json["id"])
+    with setup.db.session.begin() as session:
+        session.get(setup.db.orm["Review"], review_id).booking_id = None
+    history = setup.client.get("/api/v1/reviews/me", headers=setup.headers).json["data"]
+    assert history[0]["booking_id"] is None
+    assert history[0]["id"] == str(review_id)
 
 
 def test_outbox_failure_rolls_back_review(setup):

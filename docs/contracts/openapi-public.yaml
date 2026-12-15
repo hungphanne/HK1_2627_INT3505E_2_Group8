@@ -762,17 +762,19 @@ paths:
       - Reviews
       operationId: submitReview
       summary: Gửi review, trạng thái pending
+      description: Requires an owned, confirmed booking at the hotel with checkout on or before today in Asia/Ho_Chi_Minh.
       responses:
         '201':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Review'
+                $ref: '#/components/schemas/OwnedReview'
               example:
                 id: 40000000-0000-4000-8000-000000000001
                 user_id: 30000000-0000-4000-8000-000000000001
                 hotel_id: 10000000-0000-4000-8000-000000000002
+                booking_id: 50000000-0000-4000-8000-000000000001
                 rating: 4
                 content: Phòng sạch, gần cầu Rồng, nhân viên nhiệt tình.
                 moderation_status: pending
@@ -797,6 +799,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '409':
+          description: BOOKING_NOT_ELIGIBLE or BOOKING_ALREADY_REVIEWED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '422':
           description: Vi phạm ràng buộc dữ liệu
           content:
@@ -809,6 +817,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '503':
+          description: Booking eligibility dependency unavailable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
       requestBody:
         required: true
         content:
@@ -817,10 +831,60 @@ paths:
               $ref: '#/components/schemas/ReviewRequest'
             example:
               hotel_id: 10000000-0000-4000-8000-000000000002
+              booking_id: 50000000-0000-4000-8000-000000000001
               rating: 4
               content: Phòng sạch, gần cầu Rồng, nhân viên nhiệt tình.
       security:
       - bearerAuth: []
+  /api/v1/reviews/me:
+    get:
+      tags:
+      - Reviews
+      operationId: listMyReviews
+      summary: List the authenticated user's reviews in all moderation states
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1, default: 1}
+      - name: per_page
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        '200':
+          description: Personal reviews, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OwnedReview'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          description: Invalid pagination.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Authentication required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/hotels/{hotel_id}/reviews:
     get:
       tags:
@@ -1537,10 +1601,14 @@ components:
       type: object
       additionalProperties: false
       required:
+      - booking_id
       - hotel_id
       - rating
       - content
       properties:
+        booking_id:
+          type: string
+          format: uuid
         hotel_id:
           type: string
           format: uuid
@@ -1573,6 +1641,11 @@ components:
         hotel_id:
           type: string
           format: uuid
+        booking_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Owner responses only. Null for legacy reviews.
         rating:
           type: integer
           minimum: 1
@@ -1602,6 +1675,11 @@ components:
         created_at:
           type: string
           format: date-time
+    OwnedReview:
+      allOf:
+      - $ref: '#/components/schemas/Review'
+      - type: object
+        required: [booking_id]
     ReviewList:
       type: object
       additionalProperties: false

@@ -7,3 +7,22 @@ export const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.get
 export const defaultFilters=()=>({city:'Đà Nẵng',check_in:day(3),check_out:day(5),guests:2,max_price_vnd:''});
 export const validDates=f=>f.check_in&&f.check_out&&f.check_in>=day(0)&&f.check_out>f.check_in&&Number.isInteger(Number(f.guests))&&Number(f.guests)>=1;
 export const labels={cafe:'Cà phê',restaurant:'Nhà hàng',bar:'Bar',pub:'Pub',nightclub:'Hộp đêm',nightlife:'Vui chơi về đêm',attraction:'Tham quan',park:'Công viên',transport:'Giao thông',food:'Ăn uống',entertainment:'Giải trí',city:'Thành phố',check_in:'Ngày nhận phòng',check_out:'Ngày trả phòng',guests:'Số khách'};
+
+export function hotelDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const fields = Object.fromEntries(parts.map(({type, value}) => [type, value]));
+  return [fields.year, fields.month, fields.day].join('-');
+}
+
+export function bookingCategory(booking, today = hotelDate()) {
+  if (booking.status === 'cancelled') return 'cancelled';
+  if (booking.check_out <= today) return 'past';
+  return booking.check_in > today ? 'upcoming' : 'active';
+}
+
+export function canReviewBooking(booking, reviews, today) {
+  return booking.status === 'confirmed' && bookingCategory(booking, today) === 'past'
+    && reviews !== null && !reviews.some(review => review.booking_id === booking.id);
+}

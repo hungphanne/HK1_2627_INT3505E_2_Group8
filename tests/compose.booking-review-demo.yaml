@@ -1,0 +1,9 @@
+networks:
+  backend:
+    ipam:
+      config:
+        - subnet: 10.235.147.0/27
+  edge:
+    ipam:
+      config:
+        - subnet: 10.235.147.32/27
