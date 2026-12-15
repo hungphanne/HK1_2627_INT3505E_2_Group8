@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "name": "HotelGenie Đà Nẵng Demo",
+      "city": "Đà Nẵng",
+      "address": "Hải Châu, Đà Nẵng, Việt Nam",
+      "latitude": 16.0614,
+      "longitude": 108.224,
+      "description": "Dữ liệu minh họa, không phải khách sạn thật"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 20,
+    "total": 1,
+    "total_pages": 1
+  }
+}

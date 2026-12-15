@@ -1,0 +1,31 @@
+{
+  "filters": {
+    "city": "Đà Nẵng",
+    "check_in": "2027-01-10",
+    "check_out": "2027-01-12",
+    "guests": 2,
+    "min_price_vnd": null,
+    "max_price_vnd": 1200000
+  },
+  "rooms": [
+    {
+      "id": "20000000-0000-4000-8000-000000000007",
+      "hotel_id": "10000000-0000-4000-8000-000000000002",
+      "name": "Standard Double",
+      "capacity": 2,
+      "price_per_night_vnd": 800000,
+      "active": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "hotel_id": "10000000-0000-4000-8000-000000000002",
+      "name": "City View",
+      "capacity": 2,
+      "price_per_night_vnd": 1100000,
+      "active": true
+    }
+  ],
+  "needs_clarification": false,
+  "clarification_fields": [],
+  "availability_verified": true
+}

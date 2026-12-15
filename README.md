@@ -4,11 +4,12 @@ Repo Nhóm 8, học phần INT3505E 2 – Kiến trúc hướng dịch vụ, HK1
 
 > Nhánh `project` chứa bài tập lớn HotelGenie. Nhánh `main` giữ bài tập `tasks-api` làm trước khi bắt đầu project.
 
-HotelGenie là hệ thống đặt phòng khách sạn theo kiến trúc hướng dịch vụ (SOA), có 3 tính năng AI. AI chỉ hỗ trợ: phòng, giá, tình trạng trống và địa điểm luôn lấy từ dữ liệu thật của các service.
+HotelGenie là hệ thống đặt phòng khách sạn theo kiến trúc hướng dịch vụ (SOA), có 4 tính năng AI (16 public operations). AI chỉ hỗ trợ: phòng, giá, tình trạng trống và địa điểm luôn lấy từ dữ liệu thật của các service và Geo Snapshot.
 
 | Tính năng AI | Endpoint |
 | --- | --- |
 | Tìm phòng bằng câu tiếng Việt | `POST /api/v1/ai/searches` |
+| Xếp hạng khách sạn theo sở thích địa lý | `POST /api/v1/ai/recommendations` |
 | Phân tích cảm xúc và kiểm duyệt review | `POST /api/v1/reviews` → event `review.submitted` → AI → `review.moderated` |
 | Gợi ý đi lại, ăn uống, giải trí gần khách sạn | `GET /api/v1/hotels/{hotel_id}/nearby-places` |
 
@@ -59,7 +60,7 @@ Chi tiết: `docs/03-SAD.md`.
 | Backend | Python, Flask, SQLAlchemy |
 | Database / messaging | PostgreSQL, Redis Streams |
 | AI | Gemini API qua Provider Interface (có fake adapter để test) |
-| Places | Places Provider Interface: OSM Overpass live (đề xuất, chờ lead chốt) + Seed fallback bắt buộc (`docs/data-design/places_seed.json`) |
+| Places | Places Provider Interface: `osm_snapshot` (`compose.geo.yaml`), OSM Overpass live + Seed fallback bắt buộc (`docs/data-design/places_seed.json`) |
 | Frontend | React + Vite |
 | Hợp đồng API | OpenAPI 3.0.3, JSON Schema 2020-12 cho event |
 | Triển khai | Docker, Docker Compose |
@@ -95,8 +96,11 @@ python -B tests/smoke.py --project hotelgenie-dev
 ```
 
 - Mặc định `PLACES_PROVIDER=seed` đọc từ `docs/data-design/places_seed.json` (được đóng gói vào image `ai-service`), đảm bảo demo ổn định không phụ thuộc mạng ngoài.
+- Hướng dẫn tích hợp API đầy đủ từ đăng ký, JWT đến tìm kiếm, đặt phòng, xem và hủy booking: xem [Developer Quickstart (Week 15)](docs/week15/developer-quickstart.md).
+- Để chạy cấu hình demo **Đà Nẵng GeoData + Recommendation Engine** (offline, `PLACES_PROVIDER=osm_snapshot`), xem [Biên bản nghiệm thu Recommendation](AI-RECOMMENDATION-ACCEPTANCE.md) (`compose.yaml` + `compose.geo.yaml` + `compose.recommendation.yaml` + `scripts/geodata.py`).
 - Để bật **OSM Overpass live** và kiểm chứng **fallback khi timeout/lỗi/quota**, xem hướng dẫn từng bước tại [Runbook demo Nearby Places](docs/week14/nearby-demo-runbook.md).
 - Để chạy bộ integration test Core API trên stack thử nghiệm cô lập, xem [Runbook Windows/Docker Phase 2](docs/week13/local-development.md).
+- **Preflight & Rollback khi phát hành:** Chạy `validate_contracts.py`, `npm --prefix tests/postman run check`, `tests/smoke.py` và bộ QA `scripts/run-week15-tests.ps1`. Khi sự cố cần quay lui, giữ nguyên volume (`pg_dump` trước khi thao tác, không `down -v`) và tham khảo quy trình tại [API Lifecycle & Service Operation Plan](docs/week15/api-lifecycle-plan.md).
 
 ## Tài liệu
 
@@ -118,7 +122,10 @@ python -B tests/smoke.py --project hotelgenie-dev
 | `docs/implementation/` | Backlog (`tasks.csv`), mẫu PR, checklist prototype |
 | `docs/week13/` | Runbook local, báo cáo hạ tầng & core API, bàn giao Phase 2, nhật ký quyết định |
 | `docs/week14/` | Decision/seed/contract-parity note và runbook demo Nearby Places (OSM live + Seed replay) |
-| `tasks-api/` | Bài tập trước khi làm project (Flask + OpenAPI), giữ lại làm tham khảo |
+| `docs/week15/` | Tài liệu Tuần 15: API Product, API Lifecycle & Operation Plan, Developer Quickstart, ví dụ kiểm chứng & slide bảo vệ |
+| `W15-RELEASE-AUDIT.md`, `W15-INTEGRATION-ACCEPTANCE.md` | Kiểm toán phát hành Tuần 15 và biên bản nghiệm thu tích hợp (`integration/w15-product`) |
+| `AI-RECOMMENDATION-ACCEPTANCE.md`, `HOTELGENIE-GEODATA.md` | Nghiệm thu Recommendation Engine và GeoData Đà Nẵng (`osm_snapshot`) |
+| `AI-RESILIENCE.md`, `BOOKING-001-FIX.md` | Cơ chế retry/timeout AI Search và chống deadlock/double-booking |
 
 ## Xem API contract nhanh
 
@@ -139,8 +146,8 @@ Chi tiết và kịch bản demo mock: `docs/08-development-testing.md`.
 | --- | --- | --- |
 | 12 | Design Review: brief, resource model, ERD, kiến trúc, OpenAPI + Swagger/mock | Đã hoàn thành trên `project` |
 | 13 | Hạ tầng và core API (Auth, Hotel, Booking + 2 internal operations) | Đã ghép vào `project` (PR #12) |
-| 14 | 3 tính năng AI, Review + Redis Streams | Đang triển khai trên các nhánh tính năng (`feat/ai-search`, `feat/ai-nearby`, `feat/phuong-review`) |
-| 15 | Kiểm thử, Newman, demo cuối | Chưa bắt đầu |
+| 14 | 3 tính năng AI, Review + Redis Streams | Đã tích hợp trên `project` và `integration/w15-product` |
+| 15 | Recommendation Engine, GeoData, Resilience, QA/Locust, API Product/Quickstart & demo | Đang hoàn thiện gói phát hành trên `integration/w15-product` (xem `W15-RELEASE-AUDIT.md`) |
 
 Danh sách công việc: `docs/implementation/tasks.csv` (IMP-01 → IMP-16), mỗi dòng tương ứng một GitHub issue.
 

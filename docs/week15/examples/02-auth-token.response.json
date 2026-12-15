@@ -1,0 +1,5 @@
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJob3RlbGdlbmllIiwiYXVkIjoiaG90ZWxnZW5pZS1hcGkiLCJzdWIiOiIzMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEifQ.demo-signature",
+  "token_type": "Bearer",
+  "expires_in": 900
+}
