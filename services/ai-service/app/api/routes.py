@@ -29,6 +29,7 @@ from ..ports import (
     PlacesProviderRateLimitError,
     PlacesProviderUnavailableError,
 )
+from ..services.recommendation_service import recommend
 from ..services import get_nearby_places_for_hotel, search_rooms_natural_language
 
 SEARCH_DEADLINE_SECONDS = 13.0
@@ -72,11 +73,11 @@ def _get_gemini_adapter():
     raise AIProviderUnavailableError(f"Unsupported AI_PROVIDER: {provider}")
 
 
-def _get_hotel_client(*, deadline=None):
+def _get_hotel_client(*, deadline=None, paginate=False):
     injected = current_app.extensions.get("hotel_client")
     if injected is not None:
         return injected
-    return HttpHotelClient(deadline=deadline)
+    return HttpHotelClient(deadline=deadline, paginate=paginate)
 
 
 def _get_seed_places_provider():
@@ -218,6 +219,14 @@ def get_nearby_places(hotel_id):
 
 
 def search_hotels_natural_language():
+    return _natural_language(False)
+
+
+def recommend_hotels():
+    return _natural_language(True)
+
+
+def _natural_language(recommendation):
     deadline = monotonic() + SEARCH_DEADLINE_SECONDS
     body = body_fields("prompt")
     prompt = body["prompt"]
@@ -228,13 +237,12 @@ def search_hotels_natural_language():
 
     try:
         adapter = _get_gemini_adapter()
-        result = search_rooms_natural_language(
-            prompt=prompt.strip(),
-            gemini_adapter=adapter,
-            hotel_client=_get_hotel_client(
-                deadline=deadline if isinstance(adapter, LiveGeminiAdapter) else None
-            ),
-        )
+        live_deadline = deadline if isinstance(adapter, LiveGeminiAdapter) else None
+        client = _get_hotel_client(deadline=live_deadline, paginate=recommendation)
+        if recommendation:
+            result = recommend(prompt.strip(), adapter, client, live_deadline)
+        else:
+            result = search_rooms_natural_language(prompt.strip(), adapter, client)
     except AIProviderRateLimitError:
         current_app.logger.warning("ai_provider_rate_limited")
         response = problem(429, "AI_RATE_LIMITED", "Too many AI search requests; please retry later")
@@ -251,12 +259,14 @@ def search_hotels_natural_language():
         return problem(502, "AI_PROVIDER_ERROR", "AI provider returned an invalid response")
     except DependencyUnavailableError as exc:
         current_app.logger.warning("dependency_unavailable: %s", exc)
-        return problem(503, "DEPENDENCY_UNAVAILABLE", "Hotel service is unavailable")
+        return problem(503, "DEPENDENCY_UNAVAILABLE",
+                       "Recommendation dependency unavailable" if recommendation else "Hotel service is unavailable")
 
     return jsonify(result)
 
 
 OPERATIONS = (
+    ("recommendHotels", "POST", "/api/v1/ai/recommendations", None, recommend_hotels),
     ("searchHotelsNaturalLanguage", "POST", "/api/v1/ai/searches", None, search_hotels_natural_language),
     ("getNearbyPlaces", "GET", "/api/v1/hotels/<hotel_id>/nearby-places", None, get_nearby_places),
 )

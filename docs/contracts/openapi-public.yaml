@@ -892,6 +892,119 @@ paths:
           minimum: 1
           maximum: 100
           default: 20
+  /api/v1/ai/recommendations:
+    post:
+      tags:
+      - AI
+      operationId: recommendHotels
+      summary: Xếp hạng khách sạn có phòng đã xác minh theo sở thích địa lý
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationResponse'
+              example:
+                filters:
+                  city: Đà Nẵng
+                  check_in: '2027-01-10'
+                  check_out: '2027-01-12'
+                  guests: 2
+                  min_price_vnd: null
+                  max_price_vnd: null
+                preferences:
+                - target: cafe
+                  priority: high
+                radius_m: 500
+                unresolved: []
+                needs_clarification: false
+                clarification_fields: []
+                availability_verified: true
+                snapshot:
+                  origin: osm_snapshot
+                  snapshot_utc: '2026-12-14T21:21:21Z'
+                  attribution: © OpenStreetMap contributors
+                recommendations:
+                - hotel:
+                    id: dc0fce16-dadf-50ae-9b82-16e04fccfd17
+                    name: Sunshine Hotel
+                    latitude: 16.054399
+                    longitude: 108.234015
+                  rooms:
+                  - id: 7e2d3baf-3ece-5b1f-9299-fa87c3ff562f
+                    hotel_id: dc0fce16-dadf-50ae-9b82-16e04fccfd17
+                    name: Standard
+                    capacity: 2
+                    price_per_night_vnd: 850000
+                    active: true
+                  score: 77.63
+                  evidence:
+                  - target: cafe
+                    count: 10
+                    nearest:
+                      provider_id: osm-snapshot-cafe-node-7090699270
+                      name: My Home Coffee
+                      distance_m: 186
+                      latitude: 16.055218
+                      longitude: 108.232493
+                  explanation: Snapshot ghi nhận 10 quán cà phê trong 500 m. My Home Coffee gần nhất, cách khoảng
+                    186 m theo đường chim bay.
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Vi phạm ràng buộc dữ liệu
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Vượt giới hạn gọi AI (bảo vệ quota Gemini)
+          headers:
+            Retry-After:
+              description: Số giây nên chờ trước khi gọi lại
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '502':
+          description: Lỗi nhà cung cấp
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Dịch vụ chưa sẵn sàng
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '504':
+          description: Hết thời gian chờ
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Lỗi máy chủ
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AISearchRequest'
+      description: Điểm phù hợp 0–100. Sắp theo điểm, giá phòng thấp nhất rồi UUID. Khoảng cách đường chim bay. Phòng
+        và giá demo mô phỏng.
   /api/v1/ai/searches:
     post:
       tags:
@@ -1629,3 +1742,177 @@ components:
           - seed
         is_fallback:
           type: boolean
+    RecommendationResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - filters
+      - preferences
+      - radius_m
+      - unresolved
+      - needs_clarification
+      - clarification_fields
+      - availability_verified
+      - snapshot
+      - recommendations
+      properties:
+        filters:
+          $ref: '#/components/schemas/SearchFilters'
+        preferences:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - target
+            - priority
+            properties:
+              target:
+                type: string
+                enum:
+                - cafe
+                - restaurant
+                - bar
+                - pub
+                - nightclub
+                - attraction
+                - park
+                - transport
+                - nightlife
+              priority:
+                type: string
+                enum:
+                - normal
+                - high
+        radius_m:
+          type: integer
+          minimum: 100
+          maximum: 5000
+        unresolved:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - text
+            - reason
+            properties:
+              text:
+                type: string
+              reason:
+                type: string
+                enum:
+                - unsupported
+                - ambiguous
+        needs_clarification:
+          type: boolean
+        clarification_fields:
+          type: array
+          items:
+            type: string
+        availability_verified:
+          type: boolean
+        snapshot:
+          type: object
+          additionalProperties: false
+          required:
+          - origin
+          - snapshot_utc
+          - attribution
+          properties:
+            origin:
+              type: string
+              enum:
+              - osm_snapshot
+            snapshot_utc:
+              type: string
+            attribution:
+              type: string
+          nullable: true
+        recommendations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - hotel
+            - rooms
+            - score
+            - evidence
+            - explanation
+            properties:
+              hotel:
+                type: object
+                additionalProperties: false
+                required:
+                - id
+                - name
+                - latitude
+                - longitude
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  latitude:
+                    type: number
+                  longitude:
+                    type: number
+              rooms:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+                minItems: 1
+              score:
+                type: number
+                nullable: true
+                minimum: 0
+                maximum: 100
+              evidence:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - target
+                  - count
+                  - nearest
+                  properties:
+                    target:
+                      type: string
+                      enum:
+                      - cafe
+                      - restaurant
+                      - bar
+                      - pub
+                      - nightclub
+                      - attraction
+                      - park
+                      - transport
+                      - nightlife
+                    count:
+                      type: integer
+                      minimum: 0
+                    nearest:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - name
+                      - provider_id
+                      - latitude
+                      - longitude
+                      - distance_m
+                      properties:
+                        name:
+                          type: string
+                        provider_id:
+                          type: string
+                        latitude: {type: number}
+                        longitude: {type: number}
+                        distance_m:
+                          type: integer
+                          minimum: 0
+                      nullable: true
+              explanation:
+                type: string

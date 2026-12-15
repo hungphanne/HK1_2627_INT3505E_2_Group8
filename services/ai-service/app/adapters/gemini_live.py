@@ -18,6 +18,7 @@ from ..ports import (
     AIProviderTimeoutError,
     AIProviderUnavailableError,
 )
+from ..services.recommendation_service import LABELS, normalize
 from ..services.search_service import validate_and_normalize_filters
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,44 @@ def _strip_markdown_fences(raw: str) -> str:
     return text.strip()
 
 
+FILTER_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "city": {"type": "STRING", "nullable": True},
+        "check_in": {"type": "STRING", "nullable": True},
+        "check_out": {"type": "STRING", "nullable": True},
+        "guests": {"type": "INTEGER", "nullable": True},
+        "min_price_vnd": {"type": "INTEGER", "nullable": True},
+        "max_price_vnd": {"type": "INTEGER", "nullable": True},
+    },
+    "required": [
+        "city",
+        "check_in",
+        "check_out",
+        "guests",
+        "min_price_vnd",
+        "max_price_vnd",
+    ],
+}
+
+
+def _object(properties):
+    return {"type": "OBJECT", "properties": properties, "required": list(properties)}
+
+
+def _array(properties):
+    return {"type": "ARRAY", "items": _object(properties)}
+
+
+INTENT_SCHEMA = _object({
+    "filters": FILTER_SCHEMA, "radius_m": {"type": "INTEGER", "nullable": True},
+    "preferences": _array({"target": {"type": "STRING", "enum": list(LABELS)},
+                           "priority": {"type": "STRING", "enum": ["normal", "high"]}}),
+    "unresolved": _array({"text": {"type": "STRING"},
+                          "reason": {"type": "STRING", "enum": ["unsupported", "ambiguous"]}}),
+})
+
+
 class LiveGeminiAdapter:
     """Live Gemini REST API adapter using standard-library HTTP."""
 
@@ -81,6 +120,13 @@ class LiveGeminiAdapter:
         self.budget_seconds = budget_seconds
 
     def parse_search_filters(self, prompt: str, reference_date: str) -> dict:
+        return self._extract(prompt, reference_date, _load_search_prompt(), FILTER_SCHEMA, validate_and_normalize_filters)
+
+    def parse_recommendation(self, prompt, reference_date):
+        instructions = (Path(__file__).resolve().parents[1] / "prompts" / "recommendation-system-prompt.txt").read_text(encoding="utf-8")
+        return self._extract(prompt, reference_date, instructions, INTENT_SCHEMA, lambda raw: normalize(raw, prompt))
+
+    def _extract(self, prompt, reference_date, instructions, schema, validate):
         deadline = monotonic() + self.budget_seconds
         log = current_app.logger if has_app_context() else logger
         request_id = g.get("request_id") if has_app_context() else None
@@ -92,7 +138,7 @@ class LiveGeminiAdapter:
             }))
             raise AIProviderUnavailableError("GEMINI_API_KEY is not configured")
 
-        system_prompt = _load_search_prompt().replace("{reference_date}", reference_date)
+        system_prompt = instructions.replace("{reference_date}", reference_date)
         endpoint = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{urllib.parse.quote(self.model, safe='')}:generateContent"
@@ -103,25 +149,7 @@ class LiveGeminiAdapter:
             "generationConfig": {
                 "temperature": 0.1,
                 "responseMimeType": "application/json",
-                "responseSchema": {
-                    "type": "OBJECT",
-                    "properties": {
-                        "city": {"type": "STRING", "nullable": True},
-                        "check_in": {"type": "STRING", "nullable": True},
-                        "check_out": {"type": "STRING", "nullable": True},
-                        "guests": {"type": "INTEGER", "nullable": True},
-                        "min_price_vnd": {"type": "INTEGER", "nullable": True},
-                        "max_price_vnd": {"type": "INTEGER", "nullable": True},
-                    },
-                    "required": [
-                        "city",
-                        "check_in",
-                        "check_out",
-                        "guests",
-                        "min_price_vnd",
-                        "max_price_vnd",
-                    ],
-                },
+                "responseSchema": schema,
             },
         }
         request = urllib.request.Request(
@@ -137,7 +165,7 @@ class LiveGeminiAdapter:
             if remaining <= 0:
                 break
             timeout = min(self.timeout_seconds, remaining)
-            parsed, status, category, error, retryable = self._attempt(request, timeout)
+            parsed, status, category, error, retryable = self._attempt(request, timeout, validate)
             finished = monotonic()
             if error is None and finished - started >= timeout:
                 category = "timeout"
@@ -172,7 +200,7 @@ class LiveGeminiAdapter:
         }))
         raise AIProviderTimeoutError("Gemini API request timed out")
 
-    def _attempt(self, request, timeout):
+    def _attempt(self, request, timeout, validate):
         status = None
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -204,7 +232,7 @@ class LiveGeminiAdapter:
             parts = body["candidates"][0]["content"]["parts"]
             text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
             parsed = json.loads(_strip_markdown_fences(text))
-            validate_and_normalize_filters(parsed)
+            validate(parsed)
         except (AttributeError, KeyError, IndexError, TypeError, ValueError, AIProviderResponseError):
             error = AIProviderResponseError("Gemini API returned invalid structured filters")
             return None, status, "invalid_response", error, False

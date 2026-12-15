@@ -20,6 +20,9 @@ label, select { margin-right: .5rem; }
     <option value="">Tất cả</option><option value="food">Ăn uống và nightlife</option>
     <option value="transport">Giao thông</option><option value="entertainment">Tham quan và giải trí</option>
   </select></label>
+  <form id="recommend"><label>Tìm khách sạn <input id="prompt" required maxlength="1000" size="48"></label>
+    <button>Gợi ý</button></form>
+  <p id="summary" role="status"></p><ol id="ranked"></ol>
 </header>
 <p id="status" role="status">Đang tải khách sạn…</p>
 <div id="map"></div>
@@ -97,6 +100,48 @@ async function showHotels() {
   if (bounds.isValid()) map.fitBounds(bounds, {padding: [25, 25], maxZoom: 15});
   statusNode.textContent = count + ' khách sạn từ API Gateway';
 }
+let searchRequest;
+document.querySelector('#recommend').addEventListener('submit', async event => {
+  event.preventDefault();
+  searchRequest?.abort();
+  const controller = new AbortController();
+  searchRequest = controller;
+  const list = document.querySelector('#ranked');
+  const summary = document.querySelector('#summary');
+  list.replaceChildren();
+  summary.textContent = 'Đang tìm phòng…';
+  try {
+    const [data] = await load('/api/v1/ai/recommendations', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, signal: controller.signal,
+      body: JSON.stringify({prompt: document.querySelector('#prompt').value})
+    });
+    summary.textContent = [data.needs_clarification ? 'Cần bổ sung: ' + data.clarification_fields.join(', ')
+      : data.recommendations.length + ' khách sạn có phòng phù hợp.',
+      data.snapshot?.attribution, data.snapshot?.snapshot_utc,
+      ...data.unresolved.map(u => 'Chưa xét: ' + u.text)].filter(Boolean).join(' · ');
+    for (const row of data.recommendations) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = row.hotel.name + (row.score === null ? '' : ' · ' + row.score + '/100');
+      item.append(button, ' ' + row.explanation + ' Từ ' + row.rooms[0].price_per_night_vnd + ' VND/đêm.');
+      list.append(item);
+      button.onclick = () => {
+        request?.abort();
+        selected = row.hotel;
+        nearby.clearLayers();
+        const circle = L.circle(point(selected), {radius: data.radius_m}).addTo(nearby);
+        map.fitBounds(circle.getBounds());
+        L.marker(point(selected)).addTo(nearby).bindPopup(popup(selected, 'Khách sạn', '')).openPopup();
+        for (const e of row.evidence) {
+          if (e.nearest) L.circleMarker(point(e.nearest), {radius: 7}).addTo(nearby)
+            .bindPopup(popup(e.nearest, e.target, data.snapshot.attribution));
+        }
+      };
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) summary.textContent = 'Lỗi tra cứu: ' + error.message;
+  }
+});
 showHotels().catch(error => { statusNode.textContent = 'Không tải được khách sạn · ' + error.message; });
 </script>
 </html>
