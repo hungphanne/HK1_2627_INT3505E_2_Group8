@@ -1,8 +1,10 @@
 import io
 import json
+import logging
 from pathlib import Path
 import sys
 import types
+import urllib.error
 
 import jsonschema
 import pytest
@@ -24,6 +26,7 @@ except ModuleNotFoundError:
     sys.modules["shared.factory"] = stub_factory
 
 from app.adapters.gemini_fake import FakeGeminiAdapter  # noqa: E402
+from app.adapters import gemini_live  # noqa: E402
 from app.clients.hotel_client import HttpHotelClient  # noqa: E402
 from app.ports import AIProviderResponseError, DependencyUnavailableError  # noqa: E402
 from app.services.search_service import (  # noqa: E402
@@ -265,3 +268,147 @@ def test_search_route_returns_503_for_malformed_catalog(monkeypatch, invalid):
     assert response.status_code == 503
     assert response.mimetype == "application/problem+json"
     assert response.json["code"] == "DEPENDENCY_UNAVAILABLE"
+
+
+@pytest.fixture
+def gemini_search(monkeypatch):
+    from flask import Flask
+
+    from app.api.routes import search_hotels_natural_language
+    from shared.http import configure_http
+
+    app = Flask(__name__)
+    configure_http(app, "ai-service")
+    app.add_url_rule("/api/v1/ai/searches", view_func=search_hotels_natural_language, methods=["POST"])
+    app.config.update(AI_PROVIDER="gemini", GEMINI_API_KEY="secret-api-key",
+                      GEMINI_MODEL="gemini-3.5-flash-lite", AI_REQUEST_TIMEOUT_SECONDS=10,
+                      AI_SEARCH_ATTEMPT_TIMEOUT_SECONDS=5.5, AI_SEARCH_RETRY_BUDGET_SECONDS=9)
+    catalog = StubHotelClient()
+    app.extensions["hotel_client"] = catalog
+    clock = 0.0
+    sleeps = []
+    timeouts = []
+
+    def advance(seconds):
+        nonlocal clock
+        clock += seconds
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        advance(seconds)
+
+    monkeypatch.setattr(gemini_live, "monotonic", lambda: clock)
+    monkeypatch.setattr(gemini_live, "sleep", sleep)
+    monkeypatch.setattr(gemini_live, "uniform", lambda low, high: 0.125)
+
+    def send(*outcomes):
+        events = iter(outcomes)
+
+        def urlopen(request, timeout):
+            timeouts.append(timeout)
+            assert "secret-api-key" not in request.full_url
+            assert request.get_header("X-goog-api-key") == "secret-api-key"
+            outcome = next(events)
+            if outcome == "socket_timeout":
+                advance(timeout)
+                raise TimeoutError("secret-transport-detail")
+            advance(0.25)
+            if isinstance(outcome, Exception):
+                raise outcome
+            if isinstance(outcome, int):
+                raise urllib.error.HTTPError(request.full_url, outcome, "error", {},
+                                             io.BytesIO(b"secret-provider-body"))
+            text = {
+                "success": json.dumps({"city": catalog.hotels[0]["city"], "guests": 2,
+                                       "check_in": "2027-04-01", "check_out": "2027-04-02"}),
+                "invalid_json": "secret-provider-body",
+                "invalid_schema": '{"secret-provider-body": 1}',
+            }[outcome]
+            raw = json.dumps({"candidates": [{"content": {"parts": [{"text": text}]}}]})
+            response = io.BytesIO(raw.encode())
+            response.status = 200
+            return response
+
+        monkeypatch.setattr(gemini_live.urllib.request, "urlopen", urlopen)
+        return app.test_client().post("/api/v1/ai/searches", json={"prompt": "secret-user-prompt"})
+
+    return send, timeouts, sleeps, catalog
+
+
+@pytest.mark.parametrize(("outcomes", "status", "code", "delays"), [
+    (["success"], 200, None, []),
+    ([503, "success"], 200, None, [0.625]),
+    ([500, 502, "success"], 200, None, [0.625, 1.125]),
+    ([503, 503, 503], 503, "AI_PROVIDER_UNAVAILABLE", [0.625, 1.125]),
+    ([urllib.error.URLError(ConnectionResetError("secret-transport-detail")), "success"],
+     200, None, [0.625]),
+    ([ConnectionRefusedError("secret-transport-detail"), "success"], 200, None, [0.625]),
+    (["socket_timeout", "success"], 200, None, [0.625]),
+    (["socket_timeout", "socket_timeout"], 504, "AI_PROVIDER_TIMEOUT", [0.625]),
+    ([400], 502, "AI_PROVIDER_ERROR", []),
+    ([401], 502, "AI_PROVIDER_ERROR", []),
+    ([403], 502, "AI_PROVIDER_ERROR", []),
+    ([404], 502, "AI_PROVIDER_ERROR", []),
+    ([429], 429, "AI_RATE_LIMITED", []),
+    (["invalid_json"], 502, "AI_PROVIDER_ERROR", []),
+    (["invalid_schema"], 502, "AI_PROVIDER_ERROR", []),
+])
+def test_live_gemini_search_retry_and_contract(gemini_search, caplog, outcomes, status, code, delays):
+    caplog.set_level(logging.INFO)
+    send, timeouts, sleeps, catalog = gemini_search
+    response = send(*outcomes)
+    assert response.status_code == status
+    assert len(timeouts) == len(outcomes)
+    assert sleeps == delays
+    assert timeouts[0] == 5.5
+    if outcomes[0] == "socket_timeout":
+        assert timeouts == [5.5, 2.875]
+    if code:
+        assert response.mimetype == "application/problem+json"
+        assert response.json["code"] == code
+        assert response.json["request_id"] == response.headers["X-Request-ID"]
+        assert not catalog.called_with
+    else:
+        assert response.json["availability_verified"]
+        assert response.json["rooms"]
+        assert len(catalog.called_with) == 2
+    assert response.headers.get("Retry-After") == ("5" if status == 429 else None)
+    assert "secret-" not in response.get_data(as_text=True)
+    assert "secret-" not in caplog.text
+    attempts = [json.loads(record.message) for record in caplog.records
+                if record.message.startswith('{"event": "gemini_search_attempt"')]
+    assert [entry["attempt"] for entry in attempts] == list(range(1, len(outcomes) + 1))
+    assert [entry["retry_delay_ms"] for entry in attempts] == [value * 1000 for value in delays] + [0]
+    assert [entry["outcome"] for entry in attempts] == ["retry"] * len(delays) + [
+        "failure" if code else "success"
+    ]
+    for entry, outcome in zip(attempts, outcomes):
+        assert entry["request_id"] == response.headers["X-Request-ID"]
+        assert entry["provider"] == "gemini"
+        assert entry["model"] == "gemini-3.5-flash-lite"
+        assert entry["latency_ms"] >= 250
+        if isinstance(outcome, int):
+            assert entry["http_status"] == outcome
+        if entry["outcome"] != "success":
+            assert entry["error_category"]
+
+
+def test_search_hotel_calls_share_remaining_deadline(monkeypatch):
+    from app.clients import hotel_client
+
+    clock = iter([10.0, 12.5, 13.0])
+    monkeypatch.setattr(hotel_client, "monotonic", lambda: next(clock))
+    timeouts = []
+
+    def urlopen(request, timeout):
+        timeouts.append(timeout)
+        response = io.BytesIO(b'{"data": []}')
+        response.status = 200
+        return response
+
+    monkeypatch.setattr(hotel_client.urllib.request, "urlopen", urlopen)
+    client = HttpHotelClient(deadline=13.0)
+    assert client.list_hotels({}) == []
+    with pytest.raises(DependencyUnavailableError):
+        client.list_hotel_rooms("hotel-id", {})
+    assert timeouts == [3.0]
