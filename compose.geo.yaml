@@ -1,0 +1,7 @@
+services:
+  ai-service:
+    environment:
+      PLACES_PROVIDER: osm_snapshot
+      PLACES_SNAPSHOT_PATH: /data/danang_snapshot.json
+    volumes:
+      - ./docs/data-design/danang_snapshot.json:/data/danang_snapshot.json:ro
