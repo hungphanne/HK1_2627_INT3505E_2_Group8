@@ -1,6 +1,10 @@
 {
   "baseline_sha": "3aba9e168e4300c3f710efef79f593731606b2fc",
-  "code_state": "uncommitted working tree on feat/w15-qa; source_sha256 identifies tested changes",
+  "verified_code_sha": "d85019ec163c13087ff667b39532c366ebd2339e",
+  "pr_number": 25,
+  "pr_url": "https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/pull/25",
+  "ci_python312_status": "PASS on d85019ec163c13087ff667b39532c366ebd2339e (confirmed by user on PR #25)",
+  "code_state": "committed on feat/w15-qa (PR #25); source_sha256 matches commit d85019ec163c13087ff667b39532c366ebd2339e",
   "full_run_id": "b10678a0f9",
   "unit_demo_run_id": "2ae2afd8b0",
   "run_notes": "Docker integration suites (core, moderation, foundation, relay, consumer, reliability, persistence) and Newman runs are from full_run_id b10678a0f9; unit suite (179 tests), coverage.json, contract validation and generator tests were re-verified in unit_demo_run_id 2ae2afd8b0 after adding 12 AI Search HTTP tests and updating the missing-venv message in run-week15-tests.ps1. Postman collection and all integration test files are unchanged.",

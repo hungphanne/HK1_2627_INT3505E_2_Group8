@@ -3,8 +3,8 @@
 ## Thông tin bàn giao
 
 - **Thành viên / vai trò:** Bạch Mai Phương (`24021599`) — TV2 (Automated Testing & Coverage); người nhận bàn giao: Nguyễn Phan Hùng (TV1).
-- **Baseline SHA / final SHA:** Baseline `3aba9e168e4300c3f710efef79f593731606b2fc` (`project`, PR #21); final SHA chưa có (working tree chưa commit/push).
-- **Branch / PR:** Nhánh `feat/w15-qa`; PR chưa mở. Thay đổi và evidence được chạy trên working tree sau baseline, không gán kết quả working tree cho nguyên trạng baseline.
+- **Baseline SHA / final SHA:** Baseline `3aba9e168e4300c3f710efef79f593731606b2fc` (`project`, PR #21); code/test SHA đã chạy CI xanh: `d85019ec163c13087ff667b39532c366ebd2339e` (commit kế tiếp chỉ cập nhật metadata SHA/PR trong tài liệu này, không đổi code hay test).
+- **Branch / PR:** Nhánh `feat/w15-qa` → [PR #25](https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/pull/25) (CI GitHub Actions Python 3.12 đã PASS trên `d85019ec163c13087ff667b39532c366ebd2339e`).
 - **Việc đã làm:**
   - Kiểm kê toàn bộ 13 file Pytest trong `tests/`, `tests/smoke.py` (CI verify), Newman Core (`tests/postman/`), Node generator tests và contract validator (`docs/contracts/validate_contracts.py`); xác minh trạng thái nhãn `Phase 7A`/`Phase 6C`.
   - Tái hiện và sửa lỗi Postman Runner từ nguồn `tests/postman/generate-collection.cjs` (gỡ script chung cấp collection, nhúng script tự chứa vào từng request), sinh lại `hotelgenie-core.postman_collection.json`, bổ sung test regression và xác nhận 214 assertions PASS trên cả Newman và Postman Desktop.
@@ -13,9 +13,7 @@
   - Đo line/branch coverage trên host bằng `pytest-cov` cho `services/review-service/app` và `services/ai-service/app`; ghi rõ phạm vi đo và phần không đo được.
   - Chuẩn hóa lệnh và script PowerShell (`scripts/run-week15-tests.ps1`) + `tests/week15-requirements.txt`, gồm lệnh demo ngắn không cần Docker/API ngoài và bảo toàn toàn bộ CI gates trong `.github/workflows/ci.yml`.
 - **Việc chưa xong / blocker:**
-  - Chưa commit/push nhánh `feat/w15-qa`, chưa mở PR và chưa chạy lại CI trên GitHub Actions (Python 3.12).
-  - Chưa trực tiếp hướng dẫn TV1 chạy thử lệnh demo/full trên máy bảo vệ và chưa có xác nhận nghiệm thu từ TV1.
-  - Sau khi thêm 12 ca unit AI Search và sửa thông báo thiếu `.venv` trong `run-week15-tests.ps1`, chỉ chạy lại `-Suite demo` (`2ae2afd8b0`) và `npm run check`; các suite Docker/Newman (`b10678a0f9`) chưa chạy lại vì toàn bộ file integration test và `hotelgenie-core.postman_collection.json` không đổi (CI khi mở PR sẽ chạy lại đầy đủ trên Python 3.12).
+  - Chưa trực tiếp hướng dẫn TV1 chạy thử lệnh demo/full trên máy bảo vệ và chưa có xác nhận nghiệm thu từ TV1; PR #25 đang chờ review & merge vào `project`.
   - Không tìm thấy nhãn `Phase 7A`/`Phase 6C` trong tài liệu/source ở baseline `3aba9e1` (`docs/week14/WP1-PROGRESS.md` chỉ ghi tới `6A.1 · Booking pagination` và nhắc `READY cho Phase 6B`). Chưa đủ bằng chứng xác nhận nghiệm thu Phase 7A; số 238 Pytest và 214 Newman trong tài liệu phân công là evidence lịch sử, không phải kết quả mới.
 
 ## File và hàm quan trọng
@@ -35,7 +33,7 @@
 
 ## Môi trường / dữ liệu / provider
 
-- **Hệ điều hành & runtime local:** Windows PowerShell 5.1, host Python `3.14.10` trong `.venv`, Node `>=20` và `npm`. CI khai báo Python `3.12` (`.github/workflows/ci.yml`); không coi kết quả host Python 3.14 là chứng nhận Python 3.12 cho đến khi CI chạy trên PR.
+- **Hệ điều hành & runtime local:** Windows PowerShell 5.1, host Python `3.14.10` trong `.venv`, Node `>=20` và `npm`. CI GitHub Actions (`.github/workflows/ci.yml`) đã chạy xác nhận trên Ubuntu + Python `3.12` tại [PR #25](https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/pull/25) (`d85019e`).
 - **Stack tích hợp disposable:** Docker Desktop (Linux containers, Compose v2) với PostgreSQL 16, Redis 7, Nginx Gateway và 5 service Flask qua loopback `127.0.0.1:<Port>`.
 - **Dữ liệu & provider:** `DEMO_SEED=1`, `AI_PROVIDER=fake`, `PLACES_PROVIDER=seed`. Unit tests giả lập dependency; không gọi Gemini hay OSM live trong demo và full regression.
 - **Kiểm kê toàn bộ suite hiện có:** 13 file Pytest (`test_review_service.py`, `test_ai_search.py`, `test_ai_nearby.py`, `test_ai_moderation.py`, `test_core_api.py`, `test_review_api.py`, `test_search_nearby_api.py`, `test_review_moderation_integration.py`, `test_redis_streams.py`, `test_outbox_relay.py`, `test_booking_consumer.py`, `test_stream_reliability.py`, `test_redis_persistence.py`), `tests/smoke.py` (được CI job `verify` chạy 2 lần trước và sau `migrate` để kiểm tra `/healthz`, 15 public routes, chặn `/internal/*`, 5 `service_probe.py` và migration ledger), Newman Core (`tests/postman/`), Node generator tests (`generate-collection.test.cjs`) và contract validator (`docs/contracts/validate_contracts.py`).
@@ -107,7 +105,7 @@ Bảng chi tiết theo từng suite và lịch sử kiểm chứng (phân biệt
 | Newman Core sau sửa | 52 requests, 214 assertions × 2 lượt | PASS trong `b10678a0f9` (8,41 s và 6,94 s); lượt người chạy xác nhận PASS/7,9 s |
 | Postman Desktop sau sửa | 214 assertions | Người chạy xác nhận PASS; không có screenshot 214 assertion lưu trong repo |
 | Contract validator | Public 15 operations + internal 2 | PASS (`2ae2afd8b0`); schema và example events PASS |
-| `tests/smoke.py` | Smoke 15 public + chặn internal + 5 probes + migration ledger | Chạy bởi CI job `verify` (chưa chạy lại trên nhánh này; chưa gọi trong `run-week15-tests.ps1`) |
+| `tests/smoke.py` | Smoke 15 public + chặn internal + 5 probes + migration ledger | PASS trong CI job `verify` của PR #25 trên `d85019e` (không gọi trong `run-week15-tests.ps1`) |
 
 ## Lỗi và thay đổi
 
@@ -170,7 +168,7 @@ Các route public có tiền tố `/api/v1`; nhóm Core gồm 11 operation đư�
 
 ## Hạn chế / khuyến nghị
 
-- Môi trường chạy local dùng Python `3.14.10`, khác Python `3.12` của CI; cần xem kết quả GitHub Actions trên PR là nguồn xác nhận Python 3.12 và `tests/smoke.py`.
+- Môi trường chạy local dùng Python `3.14.10`, khác Python `3.12` của CI; kết quả GitHub Actions trên [PR #25](https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/pull/25) (`d85019e`) là nguồn xác nhận Python 3.12 và `tests/smoke.py`.
 - Không lưu screenshot 214 PASS của Postman Desktop trong repo; khuyến nghị TV1 hoặc TV2 chụp màn hình kết quả Runner khi tổng duyệt nếu cần chèn vào slide.
 - Coverage host chỉ đo `review-service` và `ai-service`; nếu cần coverage của `auth`/`hotel`/`booking` trong tương lai phải instrument bên trong container hoặc tách service-level unit tests.
 - `-Suite core` gọi `npm ci` trong `tests/postman` nên cần kết nối mạng hoặc npm cache sẵn ở lần đầu chạy trên máy bảo vệ.
@@ -178,7 +176,7 @@ Các route public có tiền tố `/api/v1`; nhóm Core gồm 11 operation đư�
 
 ## Kế hoạch tiếp theo / người chịu trách nhiệm
 
-1. **TV2 (Bạch Mai Phương):** Commit, push nhánh `feat/w15-qa`, mở PR vào `project`, theo dõi CI (Python 3.12) xanh, cập nhật `final SHA` và link PR vào báo cáo này.
+1. **TV2 (Bạch Mai Phương):** Đã commit/push `feat/w15-qa`, mở [PR #25](https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/pull/25), CI Python 3.12 PASS trên `d85019e` và cập nhật SHA/PR vào báo cáo này; theo dõi review trước khi merge.
 2. **TV2 + TV1 (Nguyễn Phan Hùng):** TV2 trực tiếp hướng dẫn TV1 chạy `& ./scripts/run-week15-tests.ps1 -Suite demo` và giải thích cấu trúc test, coverage, Postman generator và 5 câu hỏi bảo vệ; TV1 tự chạy lại trên máy bảo vệ rồi xác nhận nghiệm thu.
 3. **TV1 (sau khi merge toàn bộ PR TV2–TV5):** Chạy regression tổng hợp trên SHA tích hợp cuối trước khi tạo tag/release.
 
