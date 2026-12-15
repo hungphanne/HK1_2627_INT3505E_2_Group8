@@ -1,0 +1,32 @@
+{
+  "_comment": "Proposed v2 response example for GET /api/v2/bookings?limit=2 (Proposed cursor-based pagination breaking change)",
+  "items": [
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "user_id": "30000000-0000-4000-8000-000000000001",
+      "room_id": "20000000-0000-4000-8000-000000000002",
+      "check_in": "2027-01-20",
+      "check_out": "2027-01-22",
+      "guests": 2,
+      "total_price_vnd": 2400000,
+      "status": "confirmed",
+      "created_at": "2026-12-15T10:04:00+00:00"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "user_id": "30000000-0000-4000-8000-000000000001",
+      "room_id": "20000000-0000-4000-8000-000000000002",
+      "check_in": "2027-01-15",
+      "check_out": "2027-01-17",
+      "guests": 2,
+      "total_price_vnd": 2400000,
+      "status": "confirmed",
+      "created_at": "2026-12-15T10:03:00+00:00"
+    }
+  ],
+  "page_info": {
+    "limit": 2,
+    "next_cursor": "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMi0xNVQxMDowMzowMCswMDowMCIsImlkIjoiMzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAzIn0",
+    "has_more": true
+  }
+}
