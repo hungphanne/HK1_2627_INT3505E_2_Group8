@@ -1,12 +1,20 @@
 """Locust workload for HotelGenie TV3 performance testing.
 
-Workload design (90% read / 10% write HTTP requests across seeded catalog & booking):
-  - GET /api/v1/hotels                                  (weight 25)
-  - GET /api/v1/hotels [availability]                   (weight 15)
-  - GET /api/v1/hotels/[id]/rooms [availability]        (weight 25)
-  - GET /api/v1/hotels/[id]                             (weight 20)
-  - GET /api/v1/rooms/[id]                              (weight 5)
-  - POST /api/v1/bookings + PATCH /api/v1/bookings/[id] (weight 5 -> 10 HTTP requests)
+Workload design:
+  Task weights (total = 95):
+    - list_hotels_catalog    (weight 25) -> 1 GET  /api/v1/hotels
+    - list_hotels_avail      (weight 15) -> 1 GET  /api/v1/hotels [availability]
+    - search_hotel_rooms     (weight 25) -> 1 GET  /api/v1/hotels/[id]/rooms [availability]
+    - get_hotel_detail       (weight 20) -> 1 GET  /api/v1/hotels/[id]
+    - get_room_detail        (weight  5) -> 1 GET  /api/v1/rooms/[id]
+    - booking_create_cancel  (weight  5) -> 1 POST /api/v1/bookings + 1 PATCH /api/v1/bookings/[id]
+
+  Expected HTTP request share (total = 100 HTTP calls per 95 task executions at 0% error):
+    90% read (25 + 15 + 25 + 20 + 5 = 90) / 10% write (5 POST + 5 PATCH = 10).
+
+Catalog discovery mode (`PERF_CATALOG_MODE`):
+  - `auto` (default): discovers all active hotels, cities, and rooms via public GET APIs.
+  - `seed`: uses the fixed 2-hotel / 8-room baseline seed IDs (to reproduce the baseline run).
 
 No live Gemini or OSM calls are triggered by this suite.
 """
@@ -22,26 +30,28 @@ import random
 from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from uuid import uuid4
-from zoneinfo import ZoneInfo
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from locust import HttpUser, between, events, task
 
-HOTELS = (
+SEED_HOTELS = (
     {"id": "10000000-0000-4000-8000-000000000001", "city": "Hà Nội"},
     {"id": "10000000-0000-4000-8000-000000000002", "city": "Đà Nẵng"},
 )
 
-ROOMS = (
-    {"id": "20000000-0000-4000-8000-000000000001", "hotel_id": HOTELS[0]["id"], "capacity": 2},
-    {"id": "20000000-0000-4000-8000-000000000002", "hotel_id": HOTELS[0]["id"], "capacity": 4},
-    {"id": "20000000-0000-4000-8000-000000000003", "hotel_id": HOTELS[1]["id"], "capacity": 2},
-    {"id": "20000000-0000-4000-8000-000000000004", "hotel_id": HOTELS[0]["id"], "capacity": 2},
-    {"id": "20000000-0000-4000-8000-000000000005", "hotel_id": HOTELS[0]["id"], "capacity": 1},
-    {"id": "20000000-0000-4000-8000-000000000006", "hotel_id": HOTELS[1]["id"], "capacity": 4},
-    {"id": "20000000-0000-4000-8000-000000000007", "hotel_id": HOTELS[1]["id"], "capacity": 2},
-    {"id": "20000000-0000-4000-8000-000000000008", "hotel_id": HOTELS[1]["id"], "capacity": 3},
+SEED_ROOMS = (
+    {"id": "20000000-0000-4000-8000-000000000001", "hotel_id": SEED_HOTELS[0]["id"], "capacity": 2},
+    {"id": "20000000-0000-4000-8000-000000000002", "hotel_id": SEED_HOTELS[0]["id"], "capacity": 4},
+    {"id": "20000000-0000-4000-8000-000000000003", "hotel_id": SEED_HOTELS[1]["id"], "capacity": 2},
+    {"id": "20000000-0000-4000-8000-000000000004", "hotel_id": SEED_HOTELS[0]["id"], "capacity": 2},
+    {"id": "20000000-0000-4000-8000-000000000005", "hotel_id": SEED_HOTELS[0]["id"], "capacity": 1},
+    {"id": "20000000-0000-4000-8000-000000000006", "hotel_id": SEED_HOTELS[1]["id"], "capacity": 4},
+    {"id": "20000000-0000-4000-8000-000000000007", "hotel_id": SEED_HOTELS[1]["id"], "capacity": 2},
+    {"id": "20000000-0000-4000-8000-000000000008", "hotel_id": SEED_HOTELS[1]["id"], "capacity": 3},
 )
+
+SEED_CITIES = ("Hà Nội", "Đà Nẵng")
 
 EXPECTED_BUSINESS_CONFLICT_CODES = frozenset({
     "BOOKING_OVERLAP",
@@ -60,6 +70,9 @@ _AUTH_LOCK = Lock()
 _AUTH_TOKENS_BY_HOST: dict[str, list[str]] = {}
 _USER_SEQ = itertools.count(0)
 
+_CATALOG_LOCK = Lock()
+_CATALOG_BY_KEY: dict[tuple[str, str], tuple[tuple[dict, ...], tuple[dict, ...], tuple[str, ...]]] = {}
+
 _SLOT_LOCK = Lock()
 _SLOT_COUNTER = itertools.count(0)
 
@@ -67,8 +80,25 @@ _TRACKER_LOCK = Lock()
 _STATUS_COUNTS: Counter[tuple[str, int, str, str]] = Counter()
 
 
+def _catalog_mode() -> str:
+    mode = os.getenv("PERF_CATALOG_MODE", "auto").strip().lower()
+    if mode not in ("auto", "seed"):
+        raise ValueError(f"Unsupported PERF_CATALOG_MODE={mode!r}; expected 'auto' or 'seed'")
+    return mode
+
+
+def _verify_timezone() -> ZoneInfo:
+    try:
+        return ZoneInfo("Asia/Ho_Chi_Minh")
+    except ZoneInfoNotFoundError as err:
+        raise RuntimeError(
+            "Timezone 'Asia/Ho_Chi_Minh' is unavailable (missing tzdata). "
+            "Install dependencies with: pip install -r tests/performance/requirements.txt"
+        ) from err
+
+
 def _hotel_today():
-    return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    return datetime.now(_verify_timezone()).date()
 
 
 def _record_outcome(name: str, status_code: int, category: str, problem_code: str = "") -> None:
@@ -85,6 +115,108 @@ def _extract_problem_code(response) -> str:
         code = payload.get("code")
         return str(code) if code is not None else ""
     return ""
+
+
+def _parse_valid_booking_id(response) -> str | None:
+    try:
+        payload = response.json()
+    except Exception:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    raw_id = payload.get("id")
+    if not isinstance(raw_id, str) or not raw_id.strip():
+        return None
+    try:
+        return str(UUID(raw_id))
+    except (ValueError, AttributeError):
+        return None
+
+
+def _http_get_json(url: str) -> dict:
+    req = Request(url, method="GET")
+    try:
+        with urlopen(req, timeout=10) as resp:
+            if resp.status != 200:
+                raise RuntimeError(f"GET {url} returned HTTP {resp.status}")
+            return json.loads(resp.read().decode("utf-8"))
+    except HTTPError as err:
+        raise RuntimeError(f"GET {url} failed with HTTP {err.code}") from err
+    except URLError as err:
+        raise RuntimeError(f"Failed calling {url}: {err}") from err
+
+
+def _discover_catalog(host: str) -> tuple[tuple[dict, ...], tuple[dict, ...], tuple[str, ...]]:
+    base = host.rstrip("/")
+    hotels: list[dict] = []
+    page = 1
+    while True:
+        payload = _http_get_json(f"{base}/api/v1/hotels?page={page}&per_page=100")
+        data = payload.get("data")
+        if not isinstance(data, list):
+            raise RuntimeError(f"Invalid hotel list response on page {page}")
+        for item in data:
+            if isinstance(item, dict) and item.get("id"):
+                hotels.append({"id": str(item["id"]), "city": str(item.get("city") or "").strip()})
+        pagination = payload.get("pagination") or {}
+        total_pages = int(pagination.get("total_pages") or 1)
+        if page >= total_pages or not data:
+            break
+        page += 1
+
+    if not hotels:
+        raise RuntimeError(f"Auto-discovery found 0 hotels at {base}/api/v1/hotels")
+
+    rooms: list[dict] = []
+    for hotel in hotels:
+        r_page = 1
+        while True:
+            r_payload = _http_get_json(f"{base}/api/v1/hotels/{hotel['id']}/rooms?page={r_page}&per_page=100")
+            r_data = r_payload.get("data")
+            if not isinstance(r_data, list):
+                raise RuntimeError(f"Invalid room list response for hotel {hotel['id']}")
+            for room in r_data:
+                if not isinstance(room, dict) or not room.get("id"):
+                    continue
+                if not room.get("active", True):
+                    continue
+                capacity = int(room.get("capacity") or 0)
+                if capacity < 1:
+                    continue
+                rooms.append({
+                    "id": str(room["id"]),
+                    "hotel_id": str(room.get("hotel_id") or hotel["id"]),
+                    "capacity": capacity,
+                })
+            r_pagination = r_payload.get("pagination") or {}
+            r_total_pages = int(r_pagination.get("total_pages") or 1)
+            if r_page >= r_total_pages or not r_data:
+                break
+            r_page += 1
+
+    if not rooms:
+        raise RuntimeError(f"Auto-discovery found 0 active rooms across {len(hotels)} hotels at {base}")
+
+    hotels_sorted = tuple(sorted(hotels, key=lambda item: item["id"]))
+    rooms_sorted = tuple(sorted(rooms, key=lambda item: item["id"]))
+    cities = tuple(sorted({h["city"] for h in hotels_sorted if h["city"]}))
+    return hotels_sorted, rooms_sorted, cities
+
+
+def _ensure_catalog(host: str) -> tuple[tuple[dict, ...], tuple[dict, ...], tuple[str, ...]]:
+    base = host.rstrip("/")
+    mode = _catalog_mode()
+    key = (base, mode)
+    with _CATALOG_LOCK:
+        cached = _CATALOG_BY_KEY.get(key)
+        if cached is not None:
+            return cached
+        if mode == "seed":
+            catalog = (SEED_HOTELS, SEED_ROOMS, SEED_CITIES)
+        else:
+            catalog = _discover_catalog(base)
+        _CATALOG_BY_KEY[key] = catalog
+        return catalog
 
 
 def _http_json(url: str, payload: dict) -> tuple[int, dict]:
@@ -132,11 +264,11 @@ def _ensure_auth_pool(host: str) -> list[str]:
         return tokens
 
 
-def _allocate_unique_slot() -> tuple[dict, str, str]:
+def _allocate_unique_slot(rooms: tuple[dict, ...]) -> tuple[dict, str, str]:
     with _SLOT_LOCK:
         seq = next(_SLOT_COUNTER)
-    room = ROOMS[seq % len(ROOMS)]
-    day_shift = _DAY_OFFSET + (seq // len(ROOMS))
+    room = rooms[seq % len(rooms)]
+    day_shift = _DAY_OFFSET + (seq // len(rooms))
     start = _hotel_today() + timedelta(days=day_shift)
     end = start + timedelta(days=1)
     return room, start.isoformat(), end.isoformat()
@@ -144,9 +276,11 @@ def _allocate_unique_slot() -> tuple[dict, str, str]:
 
 @events.test_start.add_listener
 def on_test_start(environment, **_kwargs):
+    _verify_timezone()
     with _TRACKER_LOCK:
         _STATUS_COUNTS.clear()
     if environment.host:
+        _ensure_catalog(environment.host)
         _ensure_auth_pool(environment.host)
 
 
@@ -169,8 +303,16 @@ def on_quitting(environment, **_kwargs):
     category_totals: Counter[str] = Counter()
     for row in rows:
         category_totals[row["category"]] += row["count"]
+
+    mode = _catalog_mode()
+    base = (environment.host or "").rstrip("/")
+    with _CATALOG_LOCK:
+        cached = _CATALOG_BY_KEY.get((base, mode))
     payload = {
         "host": environment.host,
+        "catalog_mode": mode,
+        "catalog_hotels_count": len(cached[0]) if cached else 0,
+        "catalog_rooms_count": len(cached[1]) if cached else 0,
         "wait_time_seconds": [_WAIT_MIN, _WAIT_MAX],
         "day_offset": _DAY_OFFSET,
         "category_totals": dict(sorted(category_totals.items())),
@@ -185,6 +327,8 @@ class HotelGenieUser(HttpUser):
     wait_time = between(_WAIT_MIN, _WAIT_MAX)
 
     def on_start(self):
+        _verify_timezone()
+        self._hotels, self._rooms, self._cities = _ensure_catalog(self.host)
         tokens = _ensure_auth_pool(self.host)
         idx = next(_USER_SEQ) % len(tokens)
         self._token = tokens[idx]
@@ -223,10 +367,8 @@ class HotelGenieUser(HttpUser):
         variant = random.randrange(4)
         if variant == 0:
             params = None
-        elif variant == 1:
-            params = {"city": "Hà Nội"}
-        elif variant == 2:
-            params = {"city": "Đà Nẵng"}
+        elif variant in (1, 2) and self._cities:
+            params = {"city": random.choice(self._cities)}
         else:
             params = {"sort": "-name", "page": 1, "per_page": 10}
         name = "GET /api/v1/hotels"
@@ -260,7 +402,7 @@ class HotelGenieUser(HttpUser):
 
     @task(25)
     def search_hotel_rooms(self):
-        hotel = random.choice(HOTELS)
+        hotel = random.choice(self._hotels)
         offset = random.randint(5, 20)
         start = _hotel_today() + timedelta(days=offset)
         end = start + timedelta(days=2)
@@ -281,7 +423,7 @@ class HotelGenieUser(HttpUser):
 
     @task(20)
     def get_hotel_detail(self):
-        hotel = random.choice(HOTELS)
+        hotel = random.choice(self._hotels)
         name = "GET /api/v1/hotels/[id]"
         with self.client.get(
             f"/api/v1/hotels/{hotel['id']}",
@@ -293,7 +435,7 @@ class HotelGenieUser(HttpUser):
 
     @task(5)
     def get_room_detail(self):
-        room = random.choice(ROOMS)
+        room = random.choice(self._rooms)
         name = "GET /api/v1/rooms/[id]"
         with self.client.get(
             f"/api/v1/rooms/{room['id']}",
@@ -305,7 +447,7 @@ class HotelGenieUser(HttpUser):
 
     @task(5)
     def booking_create_and_cancel(self):
-        room, check_in, check_out = _allocate_unique_slot()
+        room, check_in, check_out = _allocate_unique_slot(self._rooms)
         guests = min(room["capacity"], 2)
         idem_key = f"perf-{self._run_tag}-{uuid4().hex}"
         create_name = "POST /api/v1/bookings"
@@ -323,11 +465,16 @@ class HotelGenieUser(HttpUser):
             timeout=_REQUEST_TIMEOUT,
             catch_response=True,
         ) as resp:
-            if self._handle_response(resp, create_name, (201,)):
-                try:
-                    booking_id = resp.json().get("id")
-                except Exception:
-                    booking_id = None
+            if resp.status_code == 201:
+                booking_id = _parse_valid_booking_id(resp)
+                if booking_id is None:
+                    _record_outcome(create_name, 201, "contract_error", "INVALID_BOOKING_ID")
+                    resp.failure("HTTP 201 missing valid UUID booking id")
+                else:
+                    _record_outcome(create_name, 201, "success")
+                    resp.success()
+            else:
+                self._handle_response(resp, create_name, (201,))
 
         if booking_id:
             cancel_name = "PATCH /api/v1/bookings/[id]"

@@ -10,10 +10,73 @@ from pathlib import Path
 from threading import Barrier
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from uuid import uuid4
-from zoneinfo import ZoneInfo
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SEEDED_ROOM_ID = "20000000-0000-4000-8000-000000000001"
+SEEDED_ROOM_CAPACITY = 2
+
+
+def _verify_timezone() -> ZoneInfo:
+    try:
+        return ZoneInfo("Asia/Ho_Chi_Minh")
+    except ZoneInfoNotFoundError as err:
+        raise RuntimeError(
+            "Timezone 'Asia/Ho_Chi_Minh' is unavailable (missing tzdata). "
+            "Install dependencies with: pip install -r tests/performance/requirements.txt"
+        ) from err
+
+
+def _http_get_json(url: str) -> dict:
+    req = Request(url, method="GET")
+    try:
+        with urlopen(req, timeout=10) as resp:
+            if resp.status != 200:
+                raise RuntimeError(f"GET {url} returned HTTP {resp.status}")
+            return json.loads(resp.read().decode("utf-8"))
+    except HTTPError as err:
+        raise RuntimeError(f"GET {url} failed with HTTP {err.code}") from err
+    except URLError as err:
+        raise RuntimeError(f"Failed calling {url}: {err}") from err
+
+
+def _resolve_target_room(base: str, catalog_mode: str, explicit_room_id: str | None) -> tuple[str, int]:
+    if explicit_room_id:
+        room = _http_get_json(f"{base}/api/v1/rooms/{explicit_room_id}")
+        return str(room["id"]), max(1, int(room.get("capacity") or 1))
+    if catalog_mode == "seed":
+        return SEEDED_ROOM_ID, SEEDED_ROOM_CAPACITY
+
+    page = 1
+    while True:
+        hotels_payload = _http_get_json(f"{base}/api/v1/hotels?page={page}&per_page=100")
+        hotels = hotels_payload.get("data") or []
+        for hotel in hotels:
+            r_page = 1
+            while True:
+                rooms_payload = _http_get_json(f"{base}/api/v1/hotels/{hotel['id']}/rooms?page={r_page}&per_page=100")
+                rooms = rooms_payload.get("data") or []
+                for room in rooms:
+                    if room.get("active", True) and int(room.get("capacity") or 0) >= 1:
+                        return str(room["id"]), int(room["capacity"])
+                r_total_pages = int((rooms_payload.get("pagination") or {}).get("total_pages") or 1)
+                if r_page >= r_total_pages or not rooms:
+                    break
+                r_page += 1
+        total_pages = int((hotels_payload.get("pagination") or {}).get("total_pages") or 1)
+        if page >= total_pages or not hotels:
+            break
+        page += 1
+    raise RuntimeError(f"No active room found via {base}/api/v1/hotels")
+
+
+def _parse_valid_uuid(raw_id: object) -> str | None:
+    if not isinstance(raw_id, str) or not raw_id.strip():
+        return None
+    try:
+        return str(UUID(raw_id))
+    except (ValueError, AttributeError):
+        return None
 
 
 def _http_json(method: str, url: str, payload: dict, headers: dict[str, str] | None = None) -> tuple[int, dict]:
@@ -40,10 +103,16 @@ def main() -> int:
     parser.add_argument("--host", default="http://127.0.0.1:18088")
     parser.add_argument("--threads", type=int, default=10)
     parser.add_argument("--day-offset", type=int, default=2500)
+    parser.add_argument("--catalog-mode", choices=("auto", "seed"), default="auto")
+    parser.add_argument("--room-id", default=None)
     parser.add_argument("--json-out", type=Path)
     args = parser.parse_args()
 
+    tz = _verify_timezone()
     base = args.host.rstrip("/")
+    room_id, room_capacity = _resolve_target_room(base, args.catalog_mode, args.room_id)
+    guests = min(room_capacity, 2)
+
     tag = uuid4().hex[:10]
     email = f"probe-{tag}@example.com"
     password = f"ProbePass!{tag}"
@@ -65,7 +134,7 @@ def main() -> int:
         raise RuntimeError(f"Token failed ({tok_status}): {tok_body.get('code')}")
     token = tok_body["access_token"]
 
-    today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    today = datetime.now(tz).date()
     check_in = (today + timedelta(days=args.day_offset)).isoformat()
     check_out = (today + timedelta(days=args.day_offset + 1)).isoformat()
     barrier = Barrier(args.threads)
@@ -76,20 +145,28 @@ def main() -> int:
             "POST",
             f"{base}/api/v1/bookings",
             {
-                "room_id": SEEDED_ROOM_ID,
+                "room_id": room_id,
                 "check_in": check_in,
                 "check_out": check_out,
-                "guests": 2,
+                "guests": guests,
             },
             headers={
                 "Authorization": f"Bearer {token}",
                 "Idempotency-Key": f"probe-{tag}-{idx:02d}",
             },
         )
+        valid_id = _parse_valid_uuid(body.get("id")) if status == 201 and isinstance(body, dict) else None
+        if status == 201 and valid_id is None:
+            code = "INVALID_BOOKING_ID"
+        elif status >= 400 and isinstance(body, dict):
+            code = str(body.get("code", ""))
+        else:
+            code = "CREATED"
         return {
             "status": status,
-            "code": body.get("code", "") if status >= 400 else "CREATED",
-            "booking_id": body.get("id") if status == 201 else None,
+            "code": code,
+            "booking_id": valid_id,
+            "contract_error": status == 201 and valid_id is None,
         }
 
     with ThreadPoolExecutor(max_workers=args.threads) as pool:
@@ -109,7 +186,8 @@ def main() -> int:
     counts = Counter((r["status"], r["code"]) for r in results)
     summary = {
         "threads": args.threads,
-        "room_id": SEEDED_ROOM_ID,
+        "catalog_mode": args.catalog_mode,
+        "room_id": room_id,
         "check_in": check_in,
         "check_out": check_out,
         "outcomes": [
@@ -117,6 +195,7 @@ def main() -> int:
             for (status, code), count in sorted(counts.items())
         ],
         "created_count": len(created_ids),
+        "contract_error_count": sum(1 for r in results if r["contract_error"]),
         "cleanup_cancelled_statuses": cleanup_statuses,
         "business_conflict_409_count": sum(1 for r in results if r["status"] == 409 and r["code"] == "BOOKING_OVERLAP"),
         "system_error_count": sum(1 for r in results if r["status"] == 0 or r["status"] >= 500),
@@ -129,6 +208,7 @@ def main() -> int:
 
     ok = (
         summary["created_count"] == 1
+        and summary["contract_error_count"] == 0
         and summary["business_conflict_409_count"] == args.threads - 1
         and summary["system_error_count"] == 0
         and cleanup_statuses == [200]

@@ -14,6 +14,7 @@ import sys
 import time
 from urllib.error import URLError
 from urllib.request import urlopen
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCUSTFILE = ROOT / "tests" / "performance" / "locustfile.py"
@@ -55,13 +56,51 @@ def _find_locust_bin(explicit: str | None) -> str:
     venv_locust = ROOT / ".venv" / "Scripts" / "locust.exe"
     if venv_locust.is_file():
         return str(venv_locust)
+    venv_locust_posix = ROOT / ".venv" / "bin" / "locust"
+    if venv_locust_posix.is_file():
+        return str(venv_locust_posix)
     which_locust = shutil.which("locust")
     if which_locust:
         return which_locust
     raise FileNotFoundError("Could not find locust binary in .venv/Scripts/locust.exe or PATH")
 
 
-def _preflight(host: str) -> None:
+def _find_python_for_locust(locust_bin: str) -> str | None:
+    locust_path = Path(locust_bin)
+    for candidate_name in ("python.exe", "python3", "python"):
+        candidate = locust_path.parent / candidate_name
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def _verify_timezone_environment(locust_bin: str | None = None) -> None:
+    try:
+        ZoneInfo("Asia/Ho_Chi_Minh")
+    except ZoneInfoNotFoundError as err:
+        raise RuntimeError(
+            "Timezone 'Asia/Ho_Chi_Minh' is unavailable in the runner Python (missing tzdata). "
+            "Install dependencies with: pip install -r tests/performance/requirements.txt"
+        ) from err
+
+    if locust_bin:
+        locust_python = _find_python_for_locust(locust_bin)
+        if locust_python and Path(locust_python).resolve() != Path(sys.executable).resolve():
+            probe = subprocess.run(
+                [locust_python, "-c", "from zoneinfo import ZoneInfo; ZoneInfo('Asia/Ho_Chi_Minh')"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if probe.returncode != 0:
+                raise RuntimeError(
+                    f"Timezone 'Asia/Ho_Chi_Minh' is unavailable in Locust Python ({locust_python}). "
+                    "Install dependencies with: pip install -r tests/performance/requirements.txt"
+                )
+
+
+def _preflight(host: str, locust_bin: str | None = None) -> None:
+    _verify_timezone_environment(locust_bin)
     base = host.rstrip("/")
     for path in ("/healthz", "/api/v1/hotels"):
         try:
@@ -131,7 +170,52 @@ def _parse_stats_csv(csv_path: Path) -> tuple[dict, list[dict]]:
     return aggregated, endpoints
 
 
-def _run_tier(locust_bin: str, host: str, project: str, out_dir: Path, tier: TierSpec) -> dict:
+def _parse_exceptions_csv(csv_path: Path) -> tuple[int, list[dict]]:
+    if not csv_path.is_file():
+        return 0, []
+    entries: list[dict] = []
+    total = 0
+    with csv_path.open("r", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            raw_count = (row.get("Count") or "0").strip()
+            count = int(raw_count) if raw_count else 0
+            total += count
+            entries.append({
+                "count": count,
+                "message": (row.get("Message") or "").strip(),
+                "nodes": (row.get("Nodes") or "").strip(),
+            })
+    return total, entries
+
+
+def _evaluate_acceptance(mode: str, results: list[dict], conflict_probe_ok: bool | None) -> dict:
+    total_exceptions = sum(int(t.get("exceptions_count", 0)) for t in results)
+    exceptions_zero = total_exceptions == 0
+
+    if mode in ("smoke", "live-demo"):
+        target_tiers = results
+    else:
+        target_tiers = [t for t in results if t.get("name") == "smoke"]
+
+    smoke_zero_failures = bool(target_tiers) and all(
+        int(t.get("aggregated", {}).get("requests", 0)) > 0
+        and int(t.get("aggregated", {}).get("failures", 0)) == 0
+        for t in target_tiers
+    )
+    passed = exceptions_zero and smoke_zero_failures
+    if conflict_probe_ok is not None:
+        passed = passed and conflict_probe_ok
+
+    return {
+        "exceptions_zero": exceptions_zero,
+        "total_exceptions": total_exceptions,
+        "smoke_zero_failures": smoke_zero_failures,
+        "conflict_probe_passed": conflict_probe_ok,
+        "passed": passed,
+    }
+
+
+def _run_tier(locust_bin: str, host: str, project: str, out_dir: Path, tier: TierSpec, catalog_mode: str) -> dict:
     prefix = out_dir / tier.name
     raw_txt = out_dir / f"{tier.name}.txt"
     html_path = out_dir / f"{tier.name}.html"
@@ -156,8 +240,13 @@ def _run_tier(locust_bin: str, host: str, project: str, out_dir: Path, tier: Tie
     env["PYTHONIOENCODING"] = "utf-8"
     env["PERF_DAY_OFFSET"] = str(tier.day_offset)
     env["PERF_BREAKDOWN_PATH"] = str(breakdown_path)
+    env["PERF_CATALOG_MODE"] = catalog_mode
 
-    print(f"\n=== Running {tier.name}: users={tier.users}, spawn={tier.spawn_rate}/s, run_time={tier.run_time} ===", flush=True)
+    print(
+        f"\n=== Running {tier.name}: users={tier.users}, spawn={tier.spawn_rate}/s, "
+        f"run_time={tier.run_time}, catalog={catalog_mode} ===",
+        flush=True,
+    )
     started_at = datetime.now(timezone.utc).isoformat()
     with raw_txt.open("w", encoding="utf-8", errors="replace") as log_file:
         proc = subprocess.Popen(
@@ -182,14 +271,17 @@ def _run_tier(locust_bin: str, host: str, project: str, out_dir: Path, tier: Tie
         _capture_docker_stats(project, docker_stats_path)
 
     stats_csv = out_dir / f"{tier.name}_stats.csv"
+    exceptions_csv = out_dir / f"{tier.name}_exceptions.csv"
     aggregated, endpoints = _parse_stats_csv(stats_csv)
+    exceptions_count, exceptions = _parse_exceptions_csv(exceptions_csv)
     breakdown = json.loads(breakdown_path.read_text(encoding="utf-8")) if breakdown_path.is_file() else {}
 
     print(
         f"Completed {tier.name} (exit={proc.returncode}): "
         f"reqs={aggregated.get('requests', 0)}, fails={aggregated.get('failures', 0)}, "
-        f"err={aggregated.get('error_rate_pct', 0)}%, rps={aggregated.get('rps', 0)}, "
-        f"p50={aggregated.get('p50_ms', 0)}ms, p95={aggregated.get('p95_ms', 0)}ms",
+        f"exceptions={exceptions_count}, err={aggregated.get('error_rate_pct', 0)}%, "
+        f"rps={aggregated.get('rps', 0)}, p50={aggregated.get('p50_ms', 0)}ms, "
+        f"p95={aggregated.get('p95_ms', 0)}ms",
         flush=True,
     )
     return {
@@ -199,10 +291,13 @@ def _run_tier(locust_bin: str, host: str, project: str, out_dir: Path, tier: Tie
         "spawn_rate": tier.spawn_rate,
         "run_time": tier.run_time,
         "day_offset": tier.day_offset,
+        "catalog_mode": catalog_mode,
         "started_at_utc": started_at,
         "locust_exit_code": proc.returncode,
         "aggregated": aggregated,
         "endpoints": endpoints,
+        "exceptions_count": exceptions_count,
+        "exceptions": exceptions,
         "category_totals": breakdown.get("category_totals", {}),
         "breakdown": breakdown.get("breakdown", []),
     }
@@ -215,12 +310,13 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=ROOT / "docs" / "week15" / "evidence" / "performance")
     parser.add_argument("--locust-bin", default=None)
     parser.add_argument("--mode", choices=("full", "smoke", "live-demo"), default="full")
+    parser.add_argument("--catalog-mode", choices=("auto", "seed"), default="auto")
     parser.add_argument("--cooldown-seconds", type=int, default=10)
     args = parser.parse_args()
 
     locust_bin = _find_locust_bin(args.locust_bin)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    _preflight(args.host)
+    _preflight(args.host, locust_bin)
 
     tiers = {"full": FULL_TIERS, "smoke": SMOKE_TIERS, "live-demo": LIVE_DEMO_TIERS}[args.mode]
     results = []
@@ -228,33 +324,53 @@ def main() -> int:
         if idx > 0 and args.cooldown_seconds > 0:
             print(f"Cooling down {args.cooldown_seconds}s before next tier...", flush=True)
             time.sleep(args.cooldown_seconds)
-        results.append(_run_tier(locust_bin, args.host, args.project, args.output_dir, tier))
+        results.append(_run_tier(locust_bin, args.host, args.project, args.output_dir, tier, args.catalog_mode))
 
     conflict_summary = None
+    conflict_probe_ok: bool | None = None
     if args.mode == "full":
         probe_json = args.output_dir / "conflict_probe.json"
         probe_txt = args.output_dir / "conflict_probe.txt"
         probe_proc = subprocess.run(
-            [sys.executable, "-B", str(CONFLICT_PROBE), "--host", args.host, "--threads", "10", "--day-offset", "2500", "--json-out", str(probe_json)],
+            [
+                sys.executable, "-B", str(CONFLICT_PROBE),
+                "--host", args.host,
+                "--threads", "10",
+                "--day-offset", "2500",
+                "--catalog-mode", args.catalog_mode,
+                "--json-out", str(probe_json),
+            ],
             cwd=ROOT,
             capture_output=True,
             text=True,
             check=False,
         )
         probe_txt.write_text(probe_proc.stdout + probe_proc.stderr, encoding="utf-8")
+        conflict_probe_ok = probe_proc.returncode == 0
         if probe_json.is_file():
             conflict_summary = json.loads(probe_json.read_text(encoding="utf-8"))
 
+    acceptance = _evaluate_acceptance(args.mode, results, conflict_probe_ok)
     summary = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "host": args.host,
         "mode": args.mode,
+        "catalog_mode": args.catalog_mode,
         "tiers": results,
         "conflict_probe": conflict_summary,
+        "acceptance": acceptance,
     }
     summary_path = args.output_dir / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nSaved summary to {summary_path}", flush=True)
+    if not acceptance["passed"]:
+        print(
+            f"ACCEPTANCE FAILED: total_exceptions={acceptance['total_exceptions']}, "
+            f"smoke_zero_failures={acceptance['smoke_zero_failures']}, "
+            f"conflict_probe_passed={acceptance['conflict_probe_passed']}",
+            flush=True,
+        )
+        return 1
     return 0
 
 
