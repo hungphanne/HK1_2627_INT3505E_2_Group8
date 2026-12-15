@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "code": "BOOKING_OVERLAP",
+  "detail": "Room is already booked for these dates",
+  "request_id": "8f2a4c10-6b7d-4e9a-9c12-3456789abcde"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "40000000-0000-4000-8000-000000000001",
+  "user_id": "30000000-0000-4000-8000-000000000001",
+  "hotel_id": "10000000-0000-4000-8000-000000000002",
+  "booking_id": "51000000-0000-4000-8000-000000000001",
+  "rating": 5,
+  "content": "Phòng sạch, gần cầu Rồng, nhân viên nhiệt tình.",
+  "moderation_status": "pending",
+  "sentiment": null,
+  "moderation_reason": null,
+  "created_at": "2026-12-15T16:00:00+00:00"
+}
