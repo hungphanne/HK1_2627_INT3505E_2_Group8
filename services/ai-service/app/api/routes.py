@@ -15,6 +15,7 @@ from ..adapters import (
     SeedPlacesProvider,
 )
 from ..clients import HttpHotelClient
+from ..adapters.places_snapshot import OsmSnapshotPlacesProvider, snapshot_provider
 from ..geo import validate_timeout_seconds
 from ..ports import (
     AIProviderError,
@@ -84,6 +85,8 @@ def _get_places_provider(fallback):
         return fallback if fallback is not None else _get_seed_places_provider()
     if provider == "osm":
         return OsmPlacesProvider(timeout_seconds=timeout)
+    if provider == "osm_snapshot":
+        return snapshot_provider()
     if provider == "google":
         raise PlacesProviderUnavailableError("Google Places provider is not configured")
     raise PlacesProviderUnavailableError(f"Unsupported PLACES_PROVIDER: {provider}")
@@ -186,7 +189,12 @@ def get_nearby_places(hotel_id):
         )
         return problem(503, "DEPENDENCY_UNAVAILABLE", "Places provider is unavailable")
 
-    return jsonify(result)
+    response = jsonify(result)
+    if result["source"] == "osm":
+        response.headers["X-HotelGenie-Places-Origin"] = (
+            "osm_snapshot" if isinstance(primary, OsmSnapshotPlacesProvider) else "osm_live"
+        )
+    return response
 
 
 def search_hotels_natural_language():
