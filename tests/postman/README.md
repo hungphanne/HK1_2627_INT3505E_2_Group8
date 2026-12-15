@@ -43,4 +43,8 @@ Import `hotelgenie-core.postman_collection.json` và `hotelgenie.postman_environ
 
 ## Bảo trì
 
+Mỗi request có một Post-response script tự chứa expectation và response schema cần dùng, ghép với assertion nghiệp vụ riêng của request. Không còn script chung cấp collection. Cách sinh này đã được chạy lại trên Postman Desktop và Newman; không bỏ kiểm tra schema hay giảm số assertion. Khi sửa generator, chạy thêm `node --test tests/postman/generate-collection.test.cjs`.
+
+Lệnh chạy tuần tự trên Windows, báo cáo coverage và các giới hạn: [bàn giao TV2](../../docs/week15/functional-test-report.md).
+
 Sửa các case trong `generate-collection.cjs`, rồi chạy `npm --prefix tests/postman run generate`. Generator đọc response schema trực tiếp từ OpenAPI public và resolve các tham chiếu Core vào collection, để Newman và Postman chạy được độc lập sau khi import. `npm --prefix tests/postman run check` xác minh collection đã sinh khớp nguồn. [Postman Newman CLI](https://learning.postman.com/docs/reference/newman-cli/command-line-integration-with-newman/)
