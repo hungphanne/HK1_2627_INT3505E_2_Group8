@@ -1,0 +1,26 @@
+{
+  "threads": 10,
+  "catalog_mode": "auto",
+  "room_id": "994ef93e-9051-57d0-ad6c-0a6e1af7e5cd",
+  "check_in": "2033-10-19",
+  "check_out": "2033-10-20",
+  "outcomes": [
+    {
+      "status": 201,
+      "code": "CREATED",
+      "count": 1
+    },
+    {
+      "status": 409,
+      "code": "BOOKING_OVERLAP",
+      "count": 9
+    }
+  ],
+  "created_count": 1,
+  "contract_error_count": 0,
+  "cleanup_cancelled_statuses": [
+    200
+  ],
+  "business_conflict_409_count": 9,
+  "system_error_count": 0
+}

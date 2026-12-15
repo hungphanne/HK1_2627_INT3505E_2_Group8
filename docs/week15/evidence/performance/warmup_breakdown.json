@@ -1,0 +1,65 @@
+{
+  "host": "http://127.0.0.1:18188",
+  "catalog_mode": "auto",
+  "catalog_hotels_count": 11,
+  "catalog_rooms_count": 26,
+  "wait_time_seconds": [
+    0.5,
+    1.5
+  ],
+  "day_offset": 30,
+  "category_totals": {
+    "success": 175
+  },
+  "breakdown": [
+    {
+      "endpoint": "GET /api/v1/hotels",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 46
+    },
+    {
+      "endpoint": "GET /api/v1/hotels [availability]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 22
+    },
+    {
+      "endpoint": "GET /api/v1/hotels/[id]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 44
+    },
+    {
+      "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 33
+    },
+    {
+      "endpoint": "GET /api/v1/rooms/[id]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 14
+    },
+    {
+      "endpoint": "PATCH /api/v1/bookings/[id]",
+      "status_code": 200,
+      "category": "success",
+      "problem_code": "",
+      "count": 8
+    },
+    {
+      "endpoint": "POST /api/v1/bookings",
+      "status_code": 201,
+      "category": "success",
+      "problem_code": "",
+      "count": 8
+    }
+  ]
+}

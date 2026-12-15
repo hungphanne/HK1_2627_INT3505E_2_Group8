@@ -1,0 +1,59 @@
+{
+  "tested_sha": "4d18679b637c17ce01d3460b71edd61d4c4a5ee2",
+  "source_branch": "origin/integration/w15-product",
+  "qa_branch": "docs/w15-quality",
+  "qa_runner_run_id": "a64b60c736",
+  "smoke_project": "hotelgenie-geo-w15-perf-912c603c",
+  "host_python": "3.14.10",
+  "container_python": "3.12",
+  "docker_engine": "29.10.1 (Linux containers)",
+  "ai_provider": "fake",
+  "places_provider": "seed",
+  "executed_pytest_cases": 345,
+  "distinct_pytest_cases": 341,
+  "suites": [
+    { "suite": "unit", "file": "unit.xml", "total": 223, "failed": 0, "skipped": 0, "seconds": 18.329 },
+    { "suite": "core", "file": "core.xml", "total": 29, "failed": 0, "skipped": 0, "seconds": 97.131 },
+    { "suite": "moderation", "file": "moderation.xml", "total": 10, "failed": 0, "skipped": 0, "seconds": 83.039 },
+    { "suite": "foundation", "file": "foundation.xml", "total": 33, "failed": 0, "skipped": 0, "seconds": 0.9 },
+    { "suite": "relay", "file": "relay.xml", "total": 11, "failed": 0, "skipped": 0, "seconds": 12.999 },
+    { "suite": "consumer", "file": "consumer.xml", "total": 14, "failed": 0, "skipped": 0, "seconds": 25.882 },
+    { "suite": "reliability", "file": "reliability.xml", "total": 19, "failed": 0, "skipped": 0, "seconds": 21.513 },
+    { "suite": "persistence", "file": "persistence.xml", "total": 1, "failed": 0, "skipped": 0, "seconds": 36.185 },
+    { "suite": "perf-helpers", "file": "perf-helpers.xml", "total": 5, "failed": 0, "skipped": 0, "seconds": 3.485 }
+  ],
+  "newman": [
+    { "report": "newman-1.json", "requests": 52, "assertions": 214, "failed": 0, "skipped": 0, "elapsed_ms": 6770 },
+    { "report": "newman-2.json", "requests": 52, "assertions": 214, "failed": 0, "skipped": 0, "elapsed_ms": 7446 }
+  ],
+  "generator_node_tests": { "passed": 4, "failed": 0 },
+  "contract_validator": {
+    "public_operations": 16,
+    "internal_operations": 2,
+    "http_examples": 3,
+    "event_schemas": 4,
+    "event_examples": 4,
+    "result": "PASS"
+  },
+  "smoke_test": { "report": "smoke.txt", "result": "PASS" },
+  "coverage_host_unit": {
+    "report": "coverage.json",
+    "test_count": 223,
+    "review_app": {
+      "covered_lines": 105,
+      "num_statements": 107,
+      "line_percent": 98.13,
+      "covered_branches": 21,
+      "num_branches": 24,
+      "branch_percent": 87.5
+    },
+    "ai_app": {
+      "covered_lines": 1269,
+      "num_statements": 1526,
+      "line_percent": 83.16,
+      "covered_branches": 429,
+      "num_branches": 578,
+      "branch_percent": 74.22
+    }
+  }
+}

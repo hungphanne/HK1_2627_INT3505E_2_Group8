@@ -1,0 +1,213 @@
+{
+  "tested_sha": "4d18679b637c17ce01d3460b71edd61d4c4a5ee2",
+  "target_origin": "http://127.0.0.1:18188",
+  "summary": {
+    "total_checks": 24,
+    "passed": 24,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "category": "authentication",
+      "check": "Reject GET /api/v1/users/me without token",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED, WWW-Authenticate=Bearer"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject GET /api/v1/bookings without token",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED, WWW-Authenticate=Bearer"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject POST /api/v1/bookings without token",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED, WWW-Authenticate=Bearer"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject POST /api/v1/reviews without token",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED, WWW-Authenticate=Bearer"
+    },
+    {
+      "category": "sensitive_data",
+      "check": "Register responses omit password & password_hash",
+      "result": "PASS",
+      "http_status": 201,
+      "detail": "user_a_keys=['email', 'full_name', 'id', 'role']"
+    },
+    {
+      "category": "sensitive_data",
+      "check": "Token response enforces Cache-Control: no-store and 15m TTL",
+      "result": "PASS",
+      "http_status": 200,
+      "detail": "cache_control=no-store, expires_in=900"
+    },
+    {
+      "category": "authentication",
+      "check": "Uniform 401 for wrong password vs unknown email (anti-enumeration)",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "wrong_pw=INVALID_CREDENTIALS, unknown_email=INVALID_CREDENTIALS"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject malformed JWT on GET /api/v1/users/me",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject unsigned alg=none JWT on GET /api/v1/users/me",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject tampered-signature JWT on GET /api/v1/users/me",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED"
+    },
+    {
+      "category": "authorization",
+      "check": "Account A reads own booking",
+      "result": "PASS",
+      "http_status": 200,
+      "detail": "booking_owner_matches_jwt=True"
+    },
+    {
+      "category": "authorization",
+      "check": "Account B blocked from reading Account A booking (Anti-IDOR)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "authorization",
+      "check": "Account B blocked from cancelling Account A booking (Anti-IDOR)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "authorization",
+      "check": "Account B booking list excludes Account A records",
+      "result": "PASS",
+      "http_status": 200,
+      "detail": "account_b_count=0, contains_a=False"
+    },
+    {
+      "category": "authorization",
+      "check": "Account A booking remains confirmed after Account B attack",
+      "result": "PASS",
+      "http_status": 200,
+      "detail": "status=confirmed"
+    },
+    {
+      "category": "perimeter",
+      "check": "Gateway blocks POST /internal/v1/availability/check (even with user JWT)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "perimeter",
+      "check": "Gateway blocks GET /internal/v1/rooms/994ef93e-9051-57d0-ad6c-0a6e1af7e5cd/booking-snapshot (even with user JWT)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "perimeter",
+      "check": "Gateway blocks POST /internal%2fv1/availability/check (even with user JWT)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "perimeter",
+      "check": "Gateway blocks GET /readyz (even with user JWT)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "input_validation",
+      "check": "Reject forged user_id in POST /api/v1/reviews (mass assignment)",
+      "result": "PASS",
+      "http_status": 400,
+      "detail": "code=INVALID_REQUEST"
+    },
+    {
+      "category": "input_validation",
+      "check": "Reject forged total_price_vnd in POST /api/v1/bookings",
+      "result": "PASS",
+      "http_status": 400,
+      "detail": "code=INVALID_REQUEST"
+    },
+    {
+      "category": "input_validation",
+      "check": "Reject SQL-like path injection on GET /api/v1/hotels/{id}",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "input_validation",
+      "check": "Reject oversized prompt (>1000 chars) on POST /api/v1/ai/searches",
+      "result": "PASS",
+      "http_status": 422,
+      "detail": "code=VALIDATION_ERROR"
+    },
+    {
+      "category": "input_validation",
+      "check": "Reject weak password (<8 chars) on POST /api/v1/auth/register",
+      "result": "PASS",
+      "http_status": 422,
+      "detail": "code=INVALID_PASSWORD"
+    }
+  ],
+  "posture_observations": {
+    "auth_burst_15_requests": {
+      "statuses": [
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401,
+        401
+      ],
+      "http_429_count": 0,
+      "finding": "No edge or application rate limiting triggered on 15 rapid failed logins (0/15 returned HTTP 429). Recommend Nginx limit_req_zone + account backoff."
+    },
+    "security_response_headers_on_public_get": {
+      "http_status": 200,
+      "headers": {
+        "x-content-type-options": null,
+        "x-frame-options": null,
+        "strict-transport-security": null,
+        "content-security-policy": null,
+        "x-request-id": true
+      },
+      "finding": "X-Request-ID is present; standard browser/API hardening headers (X-Content-Type-Options, X-Frame-Options, HSTS, CSP) are not configured on Gateway."
+    }
+  }
+}

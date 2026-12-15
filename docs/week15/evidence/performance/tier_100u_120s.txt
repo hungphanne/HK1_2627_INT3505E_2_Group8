@@ -1,0 +1,39 @@
+[2026-12-15 22:45:57,738] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-15 22:45:57,744] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 120 seconds
+[2026-12-15 22:45:59,335] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 100 users at a rate of 20.00 per second
+[2026-12-15 22:46:03,343] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 100} (100 total users)
+[2026-12-15 22:47:56,698] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-15 22:47:57,037] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      GET /api/v1/hotels                                                              2549     0(0.00%) |    193       6    4236     62 |   21.39        0.00
+GET      GET /api/v1/hotels [availability]                                               1478     1(0.07%) |    243      15    4223    100 |   12.40        0.01
+GET      GET /api/v1/hotels/[id]                                                         2003     0(0.00%) |    173       7    4150     57 |   16.81        0.00
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                    2510     2(0.08%) |    224      14    4264     93 |   21.06        0.02
+GET      GET /api/v1/rooms/[id]                                                           504     0(0.00%) |    164       7    4157     66 |    4.23        0.00
+PATCH    PATCH /api/v1/bookings/[id]                                                      453     0(0.00%) |     40      12     205     34 |    3.80        0.00
+POST     POST /api/v1/bookings                                                            469    16(3.41%) |    259      25    3890    120 |    3.94        0.13
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      9966    19(0.19%) |    199       6    4264     76 |   83.64        0.16
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      GET /api/v1/hotels                                                                     62    100    160    210    320    480   2100   3600   4200   4200   4200   2549
+GET      GET /api/v1/hotels [availability]                                                     100    150    220    270    380    670   2200   2400   4200   4200   4200   1478
+GET      GET /api/v1/hotels/[id]                                                                57     99    160    210    310    430   1900   2200   4100   4200   4200   2003
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                           93    140    210    250    370    530   2100   2400   4200   4300   4300   2510
+GET      GET /api/v1/rooms/[id]                                                                 66    110    160    200    330    420    940   2300   4200   4200   4200    504
+PATCH    PATCH /api/v1/bookings/[id]                                                            34     41     45     50     62     88    140    160    210    210    210    453
+POST     POST /api/v1/bookings                                                                 120    160    200    260    410   1000   2100   2700   3900   3900   3900    469
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             76    120    180    220    340    480   2100   2300   4200   4300   4300   9966
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+16                 POST POST /api/v1/bookings: HTTP 503 (DEPENDENCY_UNAVAILABLE)                                       
+2                  GET GET /api/v1/hotels/[id]/rooms [availability]: HTTP 503 (DEPENDENCY_UNAVAILABLE)                 
+1                  GET GET /api/v1/hotels [availability]: HTTP 503 (DEPENDENCY_UNAVAILABLE)                            
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+

@@ -1,0 +1,291 @@
+{
+  "collection": "HotelGenie Core API",
+  "elapsed_ms": 7446,
+  "planned_requests": 52,
+  "requests": {
+    "total": 52,
+    "pending": 0,
+    "failed": 0
+  },
+  "assertions": {
+    "total": 214,
+    "pending": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "executions": [
+    {
+      "request": "Register owner with normalized email",
+      "status": 201,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Reject registration missing fields",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject duplicate email",
+      "status": 409,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Login as owner",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Reject wrong credentials",
+      "status": 401,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Get owner profile",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Reject profile without JWT",
+      "status": 401,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject profile with invalid JWT",
+      "status": 401,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Register independent second user",
+      "status": 201,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Login as second user",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "List hotels and discover seeded hotel",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Get hotel detail",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Filter hotels by city and guest count",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Read first hotel page",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 1
+    },
+    {
+      "request": "Read second hotel page",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 1
+    },
+    {
+      "request": "Hotel not found",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "List available rooms and discover booking room",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Get room detail",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Filter rooms by nightly price",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Room not found",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Room list for missing hotel",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Create booking as owner",
+      "status": 201,
+      "content_type": "application/json"
+    },
+    {
+      "request": "List owner bookings with pagination",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 1
+    },
+    {
+      "request": "Get owner booking detail",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Reject booking creation without JWT",
+      "status": 401,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject booking list without JWT",
+      "status": 401,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Second token resolves to second account",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Hide owner booking from second user",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Prevent second user from cancelling owner booking",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Second user booking list excludes owner records",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Reject unsupported hotel sort",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject hotel page size above maximum",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject zero guests in room search",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject inverted room price bounds",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject incomplete booking payload",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject booking without idempotency key",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject empty booking date range",
+      "status": 422,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject booking in the past",
+      "status": 422,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject booking for nonexistent room",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Booking not found for owner",
+      "status": 404,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject zero booking page",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Accept booking page size at OpenAPI maximum",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 100
+    },
+    {
+      "request": "Reject booking page size above OpenAPI maximum",
+      "status": 400,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Replay booking creation",
+      "status": 201,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Reject idempotency key with changed payload",
+      "status": 409,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Reject overlapping booking with fresh key",
+      "status": 409,
+      "content_type": "application/problem+json"
+    },
+    {
+      "request": "Confirmed booking hides room from availability",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Owner cancels booking",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Replay cancellation",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Cancellation releases room availability",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    },
+    {
+      "request": "Replay creation after cancellation",
+      "status": 201,
+      "content_type": "application/json"
+    },
+    {
+      "request": "Verify cancelled booking is still the only owner booking",
+      "status": 200,
+      "content_type": "application/json",
+      "pagination_per_page": 20
+    }
+  ],
+  "failures": []
+}
