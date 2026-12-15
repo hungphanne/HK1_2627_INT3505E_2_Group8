@@ -1,31 +1,31 @@
-[2026-12-15 22:40:21,644] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
-[2026-12-15 22:40:21,650] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 60 seconds
-[2026-12-15 22:40:23,280] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 10 users at a rate of 5.00 per second
-[2026-12-15 22:40:24,282] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 10} (10 total users)
-[2026-12-15 22:41:20,730] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
-[2026-12-15 22:41:21,014] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
+[2026-12-15 23:55:19,807] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-15 23:55:19,812] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-15 23:55:22,231] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 10 users at a rate of 5.00 per second
+[2026-12-15 23:55:23,241] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 10} (10 total users)
+[2026-12-15 23:56:18,337] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-15 23:56:18,779] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
 Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
 --------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
-GET      GET /api/v1/hotels                                                               156     0(0.00%) |     20       7     145     13 |    2.65        0.00
-GET      GET /api/v1/hotels [availability]                                                109     0(0.00%) |     41      17     221     29 |    1.85        0.00
-GET      GET /api/v1/hotels/[id]                                                          116     0(0.00%) |     16       7     102     12 |    1.97        0.00
-GET      GET /api/v1/hotels/[id]/rooms [availability]                                     131     0(0.00%) |     34      15     212     26 |    2.22        0.00
-GET      GET /api/v1/rooms/[id]                                                            28     0(0.00%) |     14       7      37     12 |    0.47        0.00
-PATCH    PATCH /api/v1/bookings/[id]                                                       20     0(0.00%) |     20      14      49     19 |    0.34        0.00
-POST     POST /api/v1/bookings                                                             20     0(0.00%) |     47      29      85     49 |    0.34        0.00
+GET      GET /api/v1/hotels                                                               160     0(0.00%) |     19       7      82     16 |    2.73        0.00
+GET      GET /api/v1/hotels [availability]                                                 76     0(0.00%) |     42      17     130     35 |    1.30        0.00
+GET      GET /api/v1/hotels/[id]                                                          110     0(0.00%) |     19       7      90     16 |    1.88        0.00
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                     139     0(0.00%) |     36      15     138     32 |    2.38        0.00
+GET      GET /api/v1/rooms/[id]                                                            31     0(0.00%) |     25       7      84     21 |    0.53        0.00
+PATCH    PATCH /api/v1/bookings/[id]                                                       29     0(0.00%) |     21      12      45     18 |    0.50        0.00
+POST     POST /api/v1/bookings                                                             29     0(0.00%) |     47      24      83     51 |    0.50        0.00
 --------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
-         Aggregated                                                                       580     0(0.00%) |     27       7     221     20 |    9.84        0.00
+         Aggregated                                                                       574     0(0.00%) |     28       7     138     23 |    9.81        0.00
 
 Response time percentiles (approximated)
 Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
 --------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
-GET      GET /api/v1/hotels                                                                     13     20     25     26     36     53    100    130    150    150    150    156
-GET      GET /api/v1/hotels [availability]                                                      29     39     50     55     86    100    130    140    220    220    220    109
-GET      GET /api/v1/hotels/[id]                                                                12     16     19     21     30     39     62     85    100    100    100    116
-GET      GET /api/v1/hotels/[id]/rooms [availability]                                           26     34     41     45     60     73    110    130    210    210    210    131
-GET      GET /api/v1/rooms/[id]                                                                 12     14     20     20     28     33     37     37     37     37     37     28
-PATCH    PATCH /api/v1/bookings/[id]                                                            19     20     21     21     27     49     49     49     49     49     49     20
-POST     POST /api/v1/bookings                                                                  49     59     60     60     62     85     85     85     85     85     85     20
+GET      GET /api/v1/hotels                                                                     16     22     25     27     33     49     53     57     83     83     83    160
+GET      GET /api/v1/hotels [availability]                                                      35     44     48     51     87    100    120    130    130    130    130     76
+GET      GET /api/v1/hotels/[id]                                                                16     22     25     27     37     41     68     85     90     90     90    110
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                           32     37     43     46     54     92    120    130    140    140    140    139
+GET      GET /api/v1/rooms/[id]                                                                 21     25     29     29     50     78     84     84     84     84     84     31
+PATCH    PATCH /api/v1/bookings/[id]                                                            18     23     25     27     40     40     46     46     46     46     46     29
+POST     POST /api/v1/bookings                                                                  51     57     58     63     74     80     84     84     84     84     84     29
 --------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
-         Aggregated                                                                             20     26     33     38     55     72    100    130    220    220    220    580
+         Aggregated                                                                             23     30     35     40     51     68    100    110    140    140    140    574
 

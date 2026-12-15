@@ -9,7 +9,7 @@
   ],
   "day_offset": 200,
   "category_totals": {
-    "success": 580
+    "success": 574
   },
   "breakdown": [
     {
@@ -17,49 +17,49 @@
       "status_code": 200,
       "category": "success",
       "problem_code": "",
-      "count": 156
+      "count": 160
     },
     {
       "endpoint": "GET /api/v1/hotels [availability]",
       "status_code": 200,
       "category": "success",
       "problem_code": "",
-      "count": 109
+      "count": 76
     },
     {
       "endpoint": "GET /api/v1/hotels/[id]",
       "status_code": 200,
       "category": "success",
       "problem_code": "",
-      "count": 116
+      "count": 110
     },
     {
       "endpoint": "GET /api/v1/hotels/[id]/rooms [availability]",
       "status_code": 200,
       "category": "success",
       "problem_code": "",
-      "count": 131
+      "count": 139
     },
     {
       "endpoint": "GET /api/v1/rooms/[id]",
       "status_code": 200,
       "category": "success",
       "problem_code": "",
-      "count": 28
+      "count": 31
     },
     {
       "endpoint": "PATCH /api/v1/bookings/[id]",
       "status_code": 200,
       "category": "success",
       "problem_code": "",
-      "count": 20
+      "count": 29
     },
     {
       "endpoint": "POST /api/v1/bookings",
       "status_code": 201,
       "category": "success",
       "problem_code": "",
-      "count": 20
+      "count": 29
     }
   ]
 }

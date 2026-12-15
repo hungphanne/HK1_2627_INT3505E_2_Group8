@@ -150,7 +150,8 @@ def main() -> int:
         ("GET", "/api/v1/users/me", None),
         ("GET", "/api/v1/bookings", None),
         ("POST", "/api/v1/bookings", {"room_id": room_id, "check_in": check_in, "check_out": check_out, "guests": 1}),
-        ("POST", "/api/v1/reviews", {"hotel_id": hotel_id, "rating": 5, "content": "Unauthenticated attempt"}),
+        ("GET", "/api/v1/reviews/me", None),
+        ("POST", "/api/v1/reviews", {"booking_id": str(uuid4()), "hotel_id": hotel_id, "rating": 5, "content": "Unauthenticated attempt"}),
     ):
         st, hdrs, resp = _http(base, method, path, body=body)
         ok = (
@@ -266,6 +267,22 @@ def main() -> int:
         record("authorization", "Account A booking remains confirmed after Account B attack",
                st_verify_a == 200 and isinstance(verify_a, dict) and verify_a.get("status") == "confirmed",
                st_verify_a, f"status={verify_a.get('status') if isinstance(verify_a, dict) else 'n/a'}")
+
+        st_cross_rev, _, cross_rev = _http(
+            base,
+            "POST",
+            "/api/v1/reviews",
+            body={"booking_id": booking_id, "hotel_id": hotel_id, "rating": 5, "content": "Cross-account review attempt"},
+            token=token_b,
+        )
+        record("authorization", "Account B blocked from reviewing Account A booking (409 BOOKING_NOT_ELIGIBLE)",
+               st_cross_rev == 409 and isinstance(cross_rev, dict) and cross_rev.get("code") == "BOOKING_NOT_ELIGIBLE",
+               st_cross_rev, f"code={cross_rev.get('code') if isinstance(cross_rev, dict) else 'n/a'}")
+
+        st_my_rev, hdr_my_rev, my_rev = _http(base, "GET", "/api/v1/reviews/me", token=token_b)
+        record("sensitive_data", "GET /api/v1/reviews/me enforces Cache-Control: private, no-store",
+               st_my_rev == 200 and hdr_my_rev.get("cache-control") == "private, no-store" and isinstance(my_rev, dict),
+               st_my_rev, f"cache_control={hdr_my_rev.get('cache-control')}")
     finally:
         # Clean up demo booking so room remains available
         _http(base, "PATCH", f"/api/v1/bookings/{booking_id}", body={"status": "cancelled"}, token=token_a)
@@ -274,6 +291,7 @@ def main() -> int:
     for method, path, body in (
         ("POST", "/internal/v1/availability/check", {"room_ids": [room_id], "check_in": check_in, "check_out": check_out}),
         ("GET", f"/internal/v1/rooms/{room_id}/booking-snapshot", None),
+        ("POST", f"/internal/v1/bookings/{booking_id}/review-eligibility", {"user_id": reg_a["id"], "hotel_id": hotel_id}),
         ("POST", "/internal%2fv1/availability/check", None),
         ("GET", "/readyz", None),
     ):
@@ -283,9 +301,18 @@ def main() -> int:
                f"code={resp.get('code') if isinstance(resp, dict) else 'n/a'}")
 
     # 5. Input Validation & Anti-Mass-Assignment
+    st_no_bk_rev, _, no_bk_rev = _http(
+        base, "POST", "/api/v1/reviews",
+        body={"hotel_id": hotel_id, "rating": 5, "content": "Legacy v1 payload without booking_id"},
+        token=token_a,
+    )
+    record("input_validation", "Reject POST /api/v1/reviews missing required booking_id (f4c60fa contract)",
+           st_no_bk_rev == 400 and isinstance(no_bk_rev, dict) and no_bk_rev.get("code") == "INVALID_REQUEST",
+           st_no_bk_rev, f"code={no_bk_rev.get('code') if isinstance(no_bk_rev, dict) else 'n/a'}")
+
     st_ma_rev, _, ma_rev = _http(
         base, "POST", "/api/v1/reviews",
-        body={"hotel_id": hotel_id, "rating": 5, "content": "Spoof attempt", "user_id": reg_b["id"]},
+        body={"booking_id": booking_id, "hotel_id": hotel_id, "rating": 5, "content": "Spoof attempt", "user_id": reg_b["id"]},
         token=token_a,
     )
     record("input_validation", "Reject forged user_id in POST /api/v1/reviews (mass assignment)",

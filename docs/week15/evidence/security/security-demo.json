@@ -1,9 +1,9 @@
 {
-  "tested_sha": "4d18679b637c17ce01d3460b71edd61d4c4a5ee2",
+  "tested_sha": "ff0721781b3c265848e3e4147b4a4d59eb7d265f",
   "target_origin": "http://127.0.0.1:18188",
   "summary": {
-    "total_checks": 24,
-    "passed": 24,
+    "total_checks": 29,
+    "passed": 29,
     "failed": 0
   },
   "checks": [
@@ -24,6 +24,13 @@
     {
       "category": "authentication",
       "check": "Reject POST /api/v1/bookings without token",
+      "result": "PASS",
+      "http_status": 401,
+      "detail": "code=UNAUTHORIZED, WWW-Authenticate=Bearer"
+    },
+    {
+      "category": "authentication",
+      "check": "Reject GET /api/v1/reviews/me without token",
       "result": "PASS",
       "http_status": 401,
       "detail": "code=UNAUTHORIZED, WWW-Authenticate=Bearer"
@@ -113,6 +120,20 @@
       "detail": "status=confirmed"
     },
     {
+      "category": "authorization",
+      "check": "Account B blocked from reviewing Account A booking (409 BOOKING_NOT_ELIGIBLE)",
+      "result": "PASS",
+      "http_status": 409,
+      "detail": "code=BOOKING_NOT_ELIGIBLE"
+    },
+    {
+      "category": "sensitive_data",
+      "check": "GET /api/v1/reviews/me enforces Cache-Control: private, no-store",
+      "result": "PASS",
+      "http_status": 200,
+      "detail": "cache_control=private, no-store"
+    },
+    {
       "category": "perimeter",
       "check": "Gateway blocks POST /internal/v1/availability/check (even with user JWT)",
       "result": "PASS",
@@ -122,6 +143,13 @@
     {
       "category": "perimeter",
       "check": "Gateway blocks GET /internal/v1/rooms/994ef93e-9051-57d0-ad6c-0a6e1af7e5cd/booking-snapshot (even with user JWT)",
+      "result": "PASS",
+      "http_status": 404,
+      "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "perimeter",
+      "check": "Gateway blocks POST /internal/v1/bookings/81d9e371-fe01-441e-976e-9cba8f62eb60/review-eligibility (even with user JWT)",
       "result": "PASS",
       "http_status": 404,
       "detail": "code=NOT_FOUND"
@@ -139,6 +167,13 @@
       "result": "PASS",
       "http_status": 404,
       "detail": "code=NOT_FOUND"
+    },
+    {
+      "category": "input_validation",
+      "check": "Reject POST /api/v1/reviews missing required booking_id (f4c60fa contract)",
+      "result": "PASS",
+      "http_status": 400,
+      "detail": "code=INVALID_REQUEST"
     },
     {
       "category": "input_validation",

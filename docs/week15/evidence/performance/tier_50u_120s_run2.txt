@@ -1,31 +1,37 @@
-[2026-12-15 22:43:45,160] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
-[2026-12-15 22:43:45,166] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 120 seconds
-[2026-12-15 22:43:46,841] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 50 users at a rate of 10.00 per second
-[2026-12-15 22:43:50,860] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 50} (50 total users)
-[2026-12-15 22:45:44,140] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
-[2026-12-15 22:45:44,492] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
+[2026-12-15 23:58:45,100] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-15 23:58:45,104] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 120 seconds
+[2026-12-15 23:58:46,707] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 50 users at a rate of 10.00 per second
+[2026-12-15 23:58:50,731] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 50} (50 total users)
+[2026-12-16 00:00:43,956] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-16 00:00:44,215] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
 Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
 --------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
-GET      GET /api/v1/hotels                                                              1399     0(0.00%) |     35       7     687     18 |   11.74        0.00
-GET      GET /api/v1/hotels [availability]                                                851     0(0.00%) |     60      17     765     40 |    7.14        0.00
-GET      GET /api/v1/hotels/[id]                                                         1158     0(0.00%) |     31       7     714     17 |    9.72        0.00
-GET      GET /api/v1/hotels/[id]/rooms [availability]                                    1495     0(0.00%) |     58      14     732     37 |   12.55        0.00
-GET      GET /api/v1/rooms/[id]                                                           284     0(0.00%) |     30       7     624     18 |    2.38        0.00
-PATCH    PATCH /api/v1/bookings/[id]                                                      319     0(0.00%) |     32      12     220     23 |    2.68        0.00
-POST     POST /api/v1/bookings                                                            321     0(0.00%) |     78      25     811     51 |    2.69        0.00
+GET      GET /api/v1/hotels                                                              1409     0(0.00%) |     52       6    2094     21 |   11.86        0.00
+GET      GET /api/v1/hotels [availability]                                                857     0(0.00%) |     74      15    2187     42 |    7.21        0.00
+GET      GET /api/v1/hotels/[id]                                                         1106     0(0.00%) |     56       6    2162     21 |    9.31        0.00
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                    1451     0(0.00%) |     87      13    2369     41 |   12.21        0.00
+GET      GET /api/v1/rooms/[id]                                                           302     0(0.00%) |     42       7    1322     24 |    2.54        0.00
+PATCH    PATCH /api/v1/bookings/[id]                                                      262     0(0.00%) |     35      11     345     25 |    2.21        0.00
+POST     POST /api/v1/bookings                                                            264     2(0.76%) |    124      22    2340     52 |    2.22        0.02
 --------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
-         Aggregated                                                                      5827     0(0.00%) |     46       7     811     27 |   48.90        0.00
+         Aggregated                                                                      5651     2(0.04%) |     67       6    2369     31 |   47.56        0.02
 
 Response time percentiles (approximated)
 Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
 --------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
-GET      GET /api/v1/hotels                                                                     18     25     32     37     67    130    220    320    620    690    690   1399
-GET      GET /api/v1/hotels [availability]                                                      40     52     62     70    100    180    290    390    770    770    770    851
-GET      GET /api/v1/hotels/[id]                                                                17     23     28     32     54     92    220    320    560    710    710   1158
-GET      GET /api/v1/hotels/[id]/rooms [availability]                                           37     47     58     65    110    180    330    390    650    730    730   1495
-GET      GET /api/v1/rooms/[id]                                                                 18     23     28     33     53     97    160    250    620    620    620    284
-PATCH    PATCH /api/v1/bookings/[id]                                                            23     28     32     36     55     92    150    180    220    220    220    319
-POST     POST /api/v1/bookings                                                                  51     62     77     84    160    250    420    480    810    810    810    321
+GET      GET /api/v1/hotels                                                                     21     32     42     55    110    160    250    380   1600   2100   2100   1409
+GET      GET /api/v1/hotels [availability]                                                      42     58     77     91    160    230    310    360   2200   2200   2200    857
+GET      GET /api/v1/hotels/[id]                                                                21     31     41     56    110    170    250    970   2100   2200   2200   1106
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                           41     57     77    100    180    240    340   1300   2400   2400   2400   1451
+GET      GET /api/v1/rooms/[id]                                                                 24     32     41     50     90    130    180    240   1300   1300   1300    302
+PATCH    PATCH /api/v1/bookings/[id]                                                            25     32     41     46     70     82    120    160    350    350    350    262
+POST     POST /api/v1/bookings                                                                  52     79    120    130    220    310    540   2100   2300   2300   2300    264
 --------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
-         Aggregated                                                                             27     38     47     54     86    150    260    360    690    810    810   5827
+         Aggregated                                                                             31     45     59     75    130    200    310    430   2200   2400   2400   5651
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+2                  POST POST /api/v1/bookings: HTTP 503 (DEPENDENCY_UNAVAILABLE)                                       
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
 

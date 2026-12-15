@@ -2,8 +2,8 @@
   "threads": 10,
   "catalog_mode": "auto",
   "room_id": "994ef93e-9051-57d0-ad6c-0a6e1af7e5cd",
-  "check_in": "2033-10-19",
-  "check_out": "2033-10-20",
+  "check_in": "2033-10-20",
+  "check_out": "2033-10-21",
   "outcomes": [
     {
       "status": 201,
