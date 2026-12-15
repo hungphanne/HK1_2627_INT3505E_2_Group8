@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 PAGE = Path(__file__).with_name("geo_preview.html")
@@ -24,8 +24,23 @@ class PreviewHandler(BaseHTTPRequestHandler):
         if not ROUTE.fullmatch(path.path):
             self.send_error(404)
             return
+        self.proxy(Request(f"http://127.0.0.1:{self.server.gateway}{self.path}"))
+
+    def do_POST(self):
+        if self.path != "/api/v1/ai/recommendations":
+            self.send_error(404)
+            return
+        length = self.headers.get("Content-Length", "")
+        if not length.isdecimal() or not 0 < int(length) <= 16384:
+            self.send_error(400)
+            return
+        request = Request(f"http://127.0.0.1:{self.server.gateway}{self.path}",
+                          data=self.rfile.read(int(length)), headers={"Content-Type": "application/json"})
+        self.proxy(request)
+
+    def proxy(self, request):
         try:
-            upstream = urlopen(f"http://127.0.0.1:{self.server.gateway}{self.path}", timeout=10)
+            upstream = urlopen(request, timeout=15)
         except HTTPError as exc:
             upstream = exc
         except (URLError, TimeoutError):

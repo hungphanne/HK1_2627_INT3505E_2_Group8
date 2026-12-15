@@ -1,0 +1,11 @@
+services:
+  migrate:
+    environment:
+      DEMO_SEED: "0"
+networks:
+  backend:
+    ipam:
+      config: [{ subnet: 10.253.167.0/27 }]
+  edge:
+    ipam:
+      config: [{ subnet: 10.253.167.32/27 }]
