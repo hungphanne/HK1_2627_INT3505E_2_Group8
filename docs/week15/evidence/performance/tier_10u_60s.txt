@@ -1,0 +1,31 @@
+[2026-12-15 23:55:19,807] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-15 23:55:19,812] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-15 23:55:22,231] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 10 users at a rate of 5.00 per second
+[2026-12-15 23:55:23,241] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 10} (10 total users)
+[2026-12-15 23:56:18,337] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-15 23:56:18,779] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      GET /api/v1/hotels                                                               160     0(0.00%) |     19       7      82     16 |    2.73        0.00
+GET      GET /api/v1/hotels [availability]                                                 76     0(0.00%) |     42      17     130     35 |    1.30        0.00
+GET      GET /api/v1/hotels/[id]                                                          110     0(0.00%) |     19       7      90     16 |    1.88        0.00
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                     139     0(0.00%) |     36      15     138     32 |    2.38        0.00
+GET      GET /api/v1/rooms/[id]                                                            31     0(0.00%) |     25       7      84     21 |    0.53        0.00
+PATCH    PATCH /api/v1/bookings/[id]                                                       29     0(0.00%) |     21      12      45     18 |    0.50        0.00
+POST     POST /api/v1/bookings                                                             29     0(0.00%) |     47      24      83     51 |    0.50        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                       574     0(0.00%) |     28       7     138     23 |    9.81        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      GET /api/v1/hotels                                                                     16     22     25     27     33     49     53     57     83     83     83    160
+GET      GET /api/v1/hotels [availability]                                                      35     44     48     51     87    100    120    130    130    130    130     76
+GET      GET /api/v1/hotels/[id]                                                                16     22     25     27     37     41     68     85     90     90     90    110
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                           32     37     43     46     54     92    120    130    140    140    140    139
+GET      GET /api/v1/rooms/[id]                                                                 21     25     29     29     50     78     84     84     84     84     84     31
+PATCH    PATCH /api/v1/bookings/[id]                                                            18     23     25     27     40     40     46     46     46     46     46     29
+POST     POST /api/v1/bookings                                                                  51     57     58     63     74     80     84     84     84     84     84     29
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             23     30     35     40     51     68    100    110    140    140    140    574
+

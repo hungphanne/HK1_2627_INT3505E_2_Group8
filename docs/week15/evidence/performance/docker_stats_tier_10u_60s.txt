@@ -1,0 +1,9 @@
+NAME                                                 CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           PIDS
+hotelgenie-geo-w15-perf-fa563d9b-gateway-1           0.57%     7.766MiB / 3.772GiB   0.20%     1.29MB / 1.37MB   5
+hotelgenie-geo-w15-perf-fa563d9b-ai-service-1        0.05%     79.01MiB / 3.772GiB   2.05%     21.8kB / 24kB     3
+hotelgenie-geo-w15-perf-fa563d9b-review-service-1    0.02%     79.88MiB / 3.772GiB   2.07%     21.5kB / 24.2kB   3
+hotelgenie-geo-w15-perf-fa563d9b-booking-service-1   51.21%    92.26MiB / 3.772GiB   2.39%     616kB / 832kB     7
+hotelgenie-geo-w15-perf-fa563d9b-auth-service-1      0.04%     78.13MiB / 3.772GiB   2.02%     67.6kB / 81.1kB   4
+hotelgenie-geo-w15-perf-fa563d9b-hotel-service-1     6.15%     80.98MiB / 3.772GiB   2.10%     1.99MB / 2.03MB   6
+hotelgenie-geo-w15-perf-fa563d9b-postgres-1          2.13%     86.84MiB / 3.772GiB   2.25%     1.4MB / 1.6MB     17
+hotelgenie-geo-w15-perf-fa563d9b-redis-1             5.00%     10.89MiB / 3.772GiB   0.28%     20.1kB / 9.47kB   12

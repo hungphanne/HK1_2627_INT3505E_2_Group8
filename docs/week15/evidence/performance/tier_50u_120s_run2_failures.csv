@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,POST /api/v1/bookings,CatchResponseError('HTTP 503 (DEPENDENCY_UNAVAILABLE)'),2,2026-12-15T16:58:52Z,2026-12-15T16:58:52Z
