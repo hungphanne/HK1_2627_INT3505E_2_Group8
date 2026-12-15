@@ -1,0 +1,9 @@
+NAME                                    CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           PIDS
+hotelgenie-w15-perf-gateway-1           5.70%     12.43MiB / 2.814GiB   0.43%     5.61MB / 6.14MB   9
+hotelgenie-w15-perf-review-service-1    0.04%     76.89MiB / 2.814GiB   2.67%     161kB / 227kB     3
+hotelgenie-w15-perf-ai-service-1        0.07%     76.56MiB / 2.814GiB   2.66%     160kB / 226kB     3
+hotelgenie-w15-perf-auth-service-1      77.01%    77.28MiB / 2.814GiB   2.68%     204kB / 263kB     4
+hotelgenie-w15-perf-booking-service-1   84.77%    80.18MiB / 2.814GiB   2.78%     3.55MB / 4.44MB   6
+hotelgenie-w15-perf-hotel-service-1     83.30%    81.09MiB / 2.814GiB   2.81%     9.06MB / 9.81MB   6
+hotelgenie-w15-perf-postgres-1          25.86%    91.77MiB / 2.814GiB   3.18%     7.52MB / 6.8MB    18
+hotelgenie-w15-perf-redis-1             7.02%     9.449MiB / 2.814GiB   0.33%     164kB / 81.3kB    6
