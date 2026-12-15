@@ -1,8 +1,8 @@
 # Bàn giao Tuần 15 — TV4 (Security Review & API Lifecycle)
 
-- **Thành viên / vai trò:** TV4 — Security Review & API Lifecycle
-- **Baseline SHA / final SHA:** Baseline `0df40db99c309a757a500705abf19e6e93c26cab` (`origin/project`, PR #24) / Final SHA: *(cập nhật sau khi commit nhánh `feat/w15-security-lifecycle`)*
-- **Branch / PR:** `feat/w15-security-lifecycle` *(chưa mở PR; sẵn sàng commit và mở PR vào `project`)*
+- **Thành viên / vai trò:** Doan Minh Hoang (`@Mackiedesu`) / TV4 — Security Review & API Lifecycle
+- **Baseline SHA / final SHA:** Baseline `0df40db99c309a757a500705abf19e6e93c26cab` (`origin/project`, PR #24) / Head commit: `68b284f` (và commit cập nhật metadata PR trên `feat/w15-security-lifecycle`)
+- **Branch / PR:** `feat/w15-security-lifecycle` — PR #28 (`base: project`): https://github.com/hungphanne/HK1_2627_INT3505E_2_Group8/pull/28
 - **Việc đã làm:**
   1. Audit toàn bộ source code Auth, Booking, Review, Hotel, AI, Shared, Gateway Nginx, DB Migration và Compose.
   2. Xây dựng và chạy bộ kiểm thử bảo mật tự động `tests/test_w15_security.py` (12/12 PASS trên Flask apps thật, bao phủ 32 biến thể JWT lỗi, IDOR User A/B, mass assignment, payload 413, server-generated `X-Request-ID`, fail-fast key < 32B).
