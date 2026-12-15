@@ -83,7 +83,8 @@ Client gửi `Authorization: Bearer <token>` và `Idempotency-Key: <opaque-uniqu
 
 ## 6. Review và xử lý AI bất đồng bộ
 
-- `POST /api/v1/reviews`: JWT, `hotel_id`, `rating` 1–5, `content`; ghi review `pending`, trả 201. Review không được công khai ngay.
+- `POST /api/v1/reviews` yêu cầu JWT và các trường `booking_id`, `hotel_id`, `rating` (1–5), `content`. Booking phải thuộc người gửi, đã xác nhận, đúng khách sạn và đã đến ngày trả phòng theo giờ Việt Nam. Mỗi booking có tối đa một đánh giá. API trả 201 với trạng thái `pending`.
+- `GET /api/v1/reviews/me` yêu cầu JWT và trả đánh giá của người gọi ở mọi trạng thái kiểm duyệt.
 - Ghi `review.submitted` vào outbox cùng transaction, relay publish lên Redis Stream; AI worker nhận, validate schema, xử lý Gemini, lưu kết quả bền vững, phát `review.moderated`; Review consumer update trạng thái.
 - `GET /api/v1/hotels/{hotel_id}/reviews` chỉ trả `approved`.
 - AI thất bại giữ trạng thái pending và retry; **không tự duyệt**.
