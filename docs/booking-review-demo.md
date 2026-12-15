@@ -31,7 +31,7 @@ $login = Invoke-RestMethod "$base/auth/token" -Method Post -ContentType 'applica
 $headers = @{ Authorization = "Bearer $($login.access_token)" }
 Invoke-RestMethod "$base/reviews" -Method Post -Headers $headers -ContentType 'application/json' -Body (@{
     booking_id = '51000000-0000-4000-8000-000000000001'
-    hotel_id = '10000000-0000-4000-8000-000000000002'
+    hotel_id = '10000000-0000-4000-8000-000000000001'
     rating = 5
     content = 'Excellent stay'
 } | ConvertTo-Json)
