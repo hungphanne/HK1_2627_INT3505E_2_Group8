@@ -2,6 +2,7 @@ import http.client
 import json
 import logging
 import os
+from time import monotonic
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,24 +23,32 @@ def _unavailable(detail: str = "Hotel service is unavailable"):
 class HttpHotelClient:
     """HTTP client calling public Hotel Service endpoints inside the backend network."""
 
-    def __init__(self, base_url: str | None = None, timeout_seconds: float = 8.0):
+    def __init__(self, base_url: str | None = None, timeout_seconds: float = 8.0, *, deadline=None):
         raw_url = base_url or os.getenv("HOTEL_SERVICE_URL", "http://hotel-service:8000")
         self.base_url = raw_url.rstrip("/")
         self.timeout_seconds = validate_timeout_seconds(
             timeout_seconds, name="HOTEL_SERVICE_TIMEOUT_SECONDS", error_cls=ValueError,
         )
+        self.deadline = deadline
 
     def _get_json(self, path: str, params: dict, *, allow_not_found=False) -> dict:
         clean_params = {k: str(v) for k, v in params.items() if v is not None}
         query = urllib.parse.urlencode(clean_params)
         url = f"{self.base_url}{path}" + (f"?{query}" if query else "")
         request = urllib.request.Request(url, headers={"Accept": "application/json"}, method="GET")
+        timeout = self.timeout_seconds
+        if self.deadline is not None:
+            timeout = min(timeout, self.deadline - monotonic())
+            if timeout <= 0:
+                raise _unavailable("AI Search deadline exhausted before Hotel request")
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 if response.status != 200:
-                    logger.warning("hotel_service_non_200 url=%s status=%s", url, response.status)
+                    logger.warning("hotel_service_non_200 status=%s", response.status)
                     raise _unavailable()
                 raw = response.read(1_048_576)
+                if self.deadline is not None and monotonic() >= self.deadline:
+                    raise _unavailable("AI Search deadline exhausted during Hotel request")
         except urllib.error.HTTPError as exc:
             err_body = exc.read(512).decode("utf-8", errors="replace")
             if allow_not_found and exc.code == 404:
@@ -49,10 +58,10 @@ class HttpHotelClient:
                     error = None
                 if isinstance(error, dict) and error.get("code") == "NOT_FOUND":
                     raise InputError(404, "NOT_FOUND", "Hotel not found") from None
-            logger.warning("hotel_service_http_error url=%s status=%s", url, exc.code)
+            logger.warning("hotel_service_http_error status=%s", exc.code)
             raise _unavailable() from None
         except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
-            logger.warning("hotel_service_request_failed url=%s error=%r", url, exc)
+            logger.warning("hotel_service_request_failed error_type=%s", type(exc).__name__)
             raise _unavailable() from None
 
         try:

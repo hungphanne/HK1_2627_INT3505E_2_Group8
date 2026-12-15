@@ -1,9 +1,16 @@
+import errno
+import http.client
 import json
+import logging
 from pathlib import Path
+from random import uniform
 import socket
+from time import monotonic, sleep
 import urllib.error
 import urllib.parse
 import urllib.request
+
+from flask import current_app, g, has_app_context
 
 from ..ports import (
     AIProviderRateLimitError,
@@ -11,6 +18,13 @@ from ..ports import (
     AIProviderTimeoutError,
     AIProviderUnavailableError,
 )
+from ..services.search_service import validate_and_normalize_filters
+
+logger = logging.getLogger(__name__)
+MAX_ATTEMPTS = 3
+MIN_RETRY_WINDOW_SECONDS = 1.0
+TRANSIENT_STATUSES = {500, 502, 503}
+TRANSIENT_NETWORK_ERRNOS = {errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTUNREACH}
 
 DEFAULT_SEARCH_PROMPT = """Bạn là bộ trích xuất bộ lọc tìm phòng khách sạn cho HotelGenie.
 Hôm nay là {reference_date}.
@@ -57,20 +71,31 @@ def _strip_markdown_fences(raw: str) -> str:
 class LiveGeminiAdapter:
     """Live Gemini REST API adapter using standard-library HTTP."""
 
-    def __init__(self, api_key: str, model: str = "gemini-3.5-flash", timeout_seconds: float = 10.0):
+    def __init__(
+        self, api_key: str, model: str = "gemini-3.5-flash",
+        timeout_seconds: float = 5.5, *, budget_seconds: float = 9.0,
+    ):
         self.api_key = (api_key or "").strip()
         self.model = (model or "gemini-3.5-flash").strip()
         self.timeout_seconds = timeout_seconds
+        self.budget_seconds = budget_seconds
 
     def parse_search_filters(self, prompt: str, reference_date: str) -> dict:
+        deadline = monotonic() + self.budget_seconds
+        log = current_app.logger if has_app_context() else logger
+        request_id = g.get("request_id") if has_app_context() else None
         if not self.api_key:
+            log.warning(json.dumps({
+                "event": "gemini_search_configuration", "request_id": request_id,
+                "provider": "gemini", "model": self.model, "attempt": 0,
+                "error_category": "missing_credentials", "outcome": "failure",
+            }))
             raise AIProviderUnavailableError("GEMINI_API_KEY is not configured")
 
         system_prompt = _load_search_prompt().replace("{reference_date}", reference_date)
         endpoint = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{urllib.parse.quote(self.model, safe='')}:generateContent"
-            f"?key={urllib.parse.quote(self.api_key, safe='')}"
         )
         payload = {
             "system_instruction": {"parts": [{"text": system_prompt}]},
@@ -105,34 +130,82 @@ class LiveGeminiAdapter:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        request.add_unredirected_header("X-Goog-Api-Key", self.api_key)
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            started = monotonic()
+            remaining = deadline - started
+            if remaining <= 0:
+                break
+            timeout = min(self.timeout_seconds, remaining)
+            parsed, status, category, error, retryable = self._attempt(request, timeout)
+            finished = monotonic()
+            if error is None and finished - started >= timeout:
+                category = "timeout"
+                error = AIProviderTimeoutError("Gemini API request timed out")
+                retryable = True
+            delay = 0.0
+            if retryable and attempt < MAX_ATTEMPTS:
+                backoff = 0.5 * 2 ** (attempt - 1) + uniform(0.0, 0.25)
+                if deadline - finished >= backoff + MIN_RETRY_WINDOW_SECONDS:
+                    delay = backoff
+            log.log(logging.INFO if error is None or delay else logging.WARNING, json.dumps({
+                "event": "gemini_search_attempt",
+                "request_id": request_id,
+                "provider": "gemini",
+                "model": self.model,
+                "attempt": attempt,
+                "http_status": status,
+                "error_category": category,
+                "latency_ms": round((finished - started) * 1000, 1),
+                "retry_delay_ms": round(delay * 1000, 1),
+                "outcome": "retry" if delay else "failure" if error else "success",
+            }))
+            if error is None:
+                return parsed
+            if not delay:
+                raise error
+            sleep(delay)
+        log.warning(json.dumps({
+            "event": "gemini_search_deadline", "request_id": request_id,
+            "provider": "gemini", "model": self.model, "attempt": attempt - 1,
+            "error_category": "timeout", "outcome": "failure",
+        }))
+        raise AIProviderTimeoutError("Gemini API request timed out")
+
+    def _attempt(self, request, timeout):
+        status = None
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                status = response.status
                 raw_body = response.read(262_144)
         except urllib.error.HTTPError as exc:
-            err_detail = exc.read().decode("utf-8", errors="replace")[:300]
-            if exc.code == 429:
-                raise AIProviderRateLimitError("Gemini API rate limit exceeded") from None
-            if exc.code in {500, 502, 503}:
-                raise AIProviderUnavailableError(f"Gemini API HTTP {exc.code}") from None
-            if exc.code == 504:
-                raise AIProviderTimeoutError("Gemini API gateway timeout") from None
-            raise AIProviderResponseError(f"Gemini API HTTP {exc.code}: {err_detail}") from None
-        except (TimeoutError, socket.timeout):
-            raise AIProviderTimeoutError("Gemini API request timed out") from None
-        except urllib.error.URLError as exc:
-            if isinstance(exc.reason, (TimeoutError, socket.timeout)):
-                raise AIProviderTimeoutError("Gemini API request timed out") from None
-            raise AIProviderUnavailableError("Unable to reach Gemini API") from None
+            status = exc.code
+            exc.close()
+            if status == 429:
+                return None, status, "rate_limit", AIProviderRateLimitError("Gemini API rate limit exceeded"), False
+            if status in TRANSIENT_STATUSES:
+                return None, status, "upstream_unavailable", AIProviderUnavailableError(f"Gemini API HTTP {status}"), True
+            if status == 504:
+                return None, status, "timeout", AIProviderTimeoutError("Gemini API gateway timeout"), True
+            return None, status, "http_error", AIProviderResponseError(f"Gemini API HTTP {status}"), False
+        except (OSError, http.client.HTTPException) as exc:
+            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            if isinstance(reason, TimeoutError):
+                return None, status, "timeout", AIProviderTimeoutError("Gemini API request timed out"), True
+            retryable = isinstance(reason, (ConnectionError, http.client.IncompleteRead))
+            if isinstance(reason, OSError):
+                retryable = retryable or reason.errno in TRANSIENT_NETWORK_ERRNOS
+            if isinstance(reason, socket.gaierror):
+                retryable = reason.errno == socket.EAI_AGAIN
+            return None, status, "connection_error", AIProviderUnavailableError("Unable to reach Gemini API"), retryable
 
         try:
             body = json.loads(raw_body.decode("utf-8"))
             parts = body["candidates"][0]["content"]["parts"]
             text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
             parsed = json.loads(_strip_markdown_fences(text))
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
-            print(f"[GEMINI_PARSE_ERROR] exc={exc!r} raw={raw_body[:1000]!r}", flush=True)
-            raise AIProviderResponseError("Gemini API returned invalid JSON") from exc
-
-        if not isinstance(parsed, dict):
-            raise AIProviderResponseError("Gemini API output must be a JSON object")
-        return parsed
+            validate_and_normalize_filters(parsed)
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError, AIProviderResponseError):
+            error = AIProviderResponseError("Gemini API returned invalid structured filters")
+            return None, status, "invalid_response", error, False
+        return parsed, status, None, None, False
