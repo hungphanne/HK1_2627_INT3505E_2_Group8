@@ -1,0 +1,26 @@
+HTTP POST /api/v1/ai/searches -> 200
+HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/rooms/994ef93e-9051-57d0-ad6c-0a6e1af7e5cd -> 200
+HTTP GET /api/v1/rooms/bbdc2a05-9acf-595f-a88b-f473a6720952 -> 200
+HTTP GET /api/v1/rooms/e9154acf-d3f7-5985-9777-f38edbb9cca3 -> 200
+HTTP GET /api/v1/rooms/08864684-b2b2-5398-a78a-2b20277e77c1 -> 200
+HTTP GET /api/v1/rooms/ed313b81-d192-59e8-85e3-427c1ae140ea -> 200
+HTTP GET /api/v1/rooms/73c039dd-8cb5-5c48-8d95-1aa5972afa3c -> 200
+HTTP GET /api/v1/rooms/636c2373-4b8b-57ca-a9da-272c3ab06491 -> 200
+HTTP GET /api/v1/rooms/6c8aae4f-8f81-52d8-86f9-3127e2c9434d -> 200
+HTTP GET /api/v1/rooms/e68e0a71-18bb-5af2-9d4e-13fd8ded6c66 -> 200
+HTTP GET /api/v1/rooms/1b0c947d-8a7e-5bde-8c78-3ed80fa282a6 -> 200
+HTTP GET /api/v1/rooms/2e39d96f-3921-598c-a10c-d45de611897d -> 200
+HTTP GET /api/v1/rooms/ba65bf40-f5c4-50dd-8d0f-e4045a93f16c -> 200
+HTTP GET /api/v1/rooms/ad139ee3-f3e6-5215-b0ae-a73b951f3373 -> 200
+HTTP GET /api/v1/rooms/e1574495-93eb-5cb3-8eb2-6a3c6be274f1 -> 200
+HTTP GET /api/v1/rooms/7e2d3baf-3ece-5b1f-9299-fa87c3ff562f -> 200
+HTTP GET /api/v1/rooms/100856d7-b4ec-597b-99a6-d4ec55cc581b -> 200
+HTTP GET /api/v1/rooms/029f2c95-08a2-54dc-bd5a-7b6ad02bd5e3 -> 200
+HTTP GET /api/v1/rooms/caebb8a8-b8bc-5287-a6a6-41f52db3241e -> 200
+PASS test_search_uses_real_catalog_and_availability
+HTTP POST /api/v1/ai/searches -> 200
+PASS test_search_requests_clarification_for_impossible_date
+HTTP GET /api/v1/hotels -> 200
+HTTP GET /api/v1/hotels/13928459-7d05-54a5-baf1-7f69836051ea/nearby-places -> 200
+PASS Nearby via OSM snapshot, nonempty and source header

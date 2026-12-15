@@ -1,0 +1,16 @@
+HTTP POST /api/v1/ai/recommendations -> 200
+HTTP POST /api/v1/auth/register -> 201
+HTTP POST /api/v1/auth/token -> 200
+HTTP POST /api/v1/bookings -> 201
+HTTP POST /api/v1/ai/recommendations -> 200
+HTTP PATCH /api/v1/bookings/aa879a13-ab92-4768-a0c7-cf844bcb7285 -> 200
+HTTP POST /api/v1/ai/recommendations -> 200
+PASS test_catalog_and_booking
+HTTP POST /api/v1/ai/recommendations -> 200
+HTTP POST /api/v1/ai/recommendations -> 200
+HTTP POST /api/v1/ai/recommendations -> 200
+HTTP POST /api/v1/ai/recommendations -> 200
+HTTP POST /api/v1/ai/recommendations -> 200
+PASS test_change_preferences_and_clarify
+HTTP POST /api/v1/ai/recommendations -> 200
+PASS test_all_scores_against_snapshot
