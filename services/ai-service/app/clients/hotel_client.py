@@ -23,12 +23,13 @@ def _unavailable(detail: str = "Hotel service is unavailable"):
 class HttpHotelClient:
     """HTTP client calling public Hotel Service endpoints inside the backend network."""
 
-    def __init__(self, base_url: str | None = None, timeout_seconds: float = 8.0, *, deadline=None):
+    def __init__(self, base_url: str | None = None, timeout_seconds: float = 8.0, *, deadline=None, paginate=False):
         raw_url = base_url or os.getenv("HOTEL_SERVICE_URL", "http://hotel-service:8000")
         self.base_url = raw_url.rstrip("/")
         self.timeout_seconds = validate_timeout_seconds(
             timeout_seconds, name="HOTEL_SERVICE_TIMEOUT_SECONDS", error_cls=ValueError,
         )
+        self.paginate = paginate
         self.deadline = deadline
 
     def _get_json(self, path: str, params: dict, *, allow_not_found=False) -> dict:
@@ -82,10 +83,32 @@ class HttpHotelClient:
         return hotel
 
     def _get_page(self, path: str, params: dict) -> list:
-        items = self._get_json(path, params).get("data")
-        if not isinstance(items, list):
-            raise _unavailable()
-        return items
+        if not self.paginate:
+            items = self._get_json(path, params).get("data")
+            if not isinstance(items, list):
+                raise _unavailable()
+            return items
+        rows = []
+        seen = set()
+        page = 1
+        while True:
+            payload = self._get_json(path, {**params, "page": page})
+            items = payload.get("data")
+            pagination = payload.get("pagination")
+            total = pagination.get("total") if isinstance(pagination, dict) else None
+            if not isinstance(items, list) or type(total) is not int or total < 0:
+                raise _unavailable()
+            for item in items:
+                ident = item.get("id") if isinstance(item, dict) else None
+                if not isinstance(ident, str) or ident.lower() in seen:
+                    raise _unavailable()
+                seen.add(ident.lower())
+            rows.extend(items)
+            if len(rows) == total:
+                return rows
+            if not items or len(rows) > total:
+                raise _unavailable()
+            page += 1
 
     def list_hotels(self, filters: dict) -> list[dict]:
         params = {

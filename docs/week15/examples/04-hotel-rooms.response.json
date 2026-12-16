@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": "20000000-0000-4000-8000-000000000007",
+      "hotel_id": "10000000-0000-4000-8000-000000000002",
+      "name": "Standard Double",
+      "capacity": 2,
+      "price_per_night_vnd": 800000,
+      "active": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "hotel_id": "10000000-0000-4000-8000-000000000002",
+      "name": "City View",
+      "capacity": 2,
+      "price_per_night_vnd": 1100000,
+      "active": true
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 20,
+    "total": 2,
+    "total_pages": 1
+  }
+}

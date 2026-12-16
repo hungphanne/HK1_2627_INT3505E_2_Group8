@@ -1,0 +1,5 @@
+INSERT 0 0
+Demo account: booking-review-demo@example.com
+PASS POST /reviews: 201 pending, published Quickstart JSON
+PASS GET /reviews/me: 200 owner history
+PASS duplicate: 409 BOOKING_ALREADY_REVIEWED

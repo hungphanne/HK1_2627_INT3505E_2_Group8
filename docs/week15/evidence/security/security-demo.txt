@@ -1,0 +1,32 @@
+[PASS] (authentication) Reject GET /api/v1/users/me without token -> HTTP 401 | code=UNAUTHORIZED, WWW-Authenticate=Bearer
+[PASS] (authentication) Reject GET /api/v1/bookings without token -> HTTP 401 | code=UNAUTHORIZED, WWW-Authenticate=Bearer
+[PASS] (authentication) Reject POST /api/v1/bookings without token -> HTTP 401 | code=UNAUTHORIZED, WWW-Authenticate=Bearer
+[PASS] (authentication) Reject GET /api/v1/reviews/me without token -> HTTP 401 | code=UNAUTHORIZED, WWW-Authenticate=Bearer
+[PASS] (authentication) Reject POST /api/v1/reviews without token -> HTTP 401 | code=UNAUTHORIZED, WWW-Authenticate=Bearer
+[PASS] (sensitive_data) Register responses omit password & password_hash -> HTTP 201 | user_a_keys=['email', 'full_name', 'id', 'role']
+[PASS] (sensitive_data) Token response enforces Cache-Control: no-store and 15m TTL -> HTTP 200 | cache_control=no-store, expires_in=900
+[PASS] (authentication) Uniform 401 for wrong password vs unknown email (anti-enumeration) -> HTTP 401 | wrong_pw=INVALID_CREDENTIALS, unknown_email=INVALID_CREDENTIALS
+[PASS] (authentication) Reject malformed JWT on GET /api/v1/users/me -> HTTP 401 | code=UNAUTHORIZED
+[PASS] (authentication) Reject unsigned alg=none JWT on GET /api/v1/users/me -> HTTP 401 | code=UNAUTHORIZED
+[PASS] (authentication) Reject tampered-signature JWT on GET /api/v1/users/me -> HTTP 401 | code=UNAUTHORIZED
+[PASS] (authorization) Account A reads own booking -> HTTP 200 | booking_owner_matches_jwt=True
+[PASS] (authorization) Account B blocked from reading Account A booking (Anti-IDOR) -> HTTP 404 | code=NOT_FOUND
+[PASS] (authorization) Account B blocked from cancelling Account A booking (Anti-IDOR) -> HTTP 404 | code=NOT_FOUND
+[PASS] (authorization) Account B booking list excludes Account A records -> HTTP 200 | account_b_count=0, contains_a=False
+[PASS] (authorization) Account A booking remains confirmed after Account B attack -> HTTP 200 | status=confirmed
+[PASS] (authorization) Account B blocked from reviewing Account A booking (409 BOOKING_NOT_ELIGIBLE) -> HTTP 409 | code=BOOKING_NOT_ELIGIBLE
+[PASS] (sensitive_data) GET /api/v1/reviews/me enforces Cache-Control: private, no-store -> HTTP 200 | cache_control=private, no-store
+[PASS] (perimeter) Gateway blocks POST /internal/v1/availability/check (even with user JWT) -> HTTP 404 | code=NOT_FOUND
+[PASS] (perimeter) Gateway blocks GET /internal/v1/rooms/994ef93e-9051-57d0-ad6c-0a6e1af7e5cd/booking-snapshot (even with user JWT) -> HTTP 404 | code=NOT_FOUND
+[PASS] (perimeter) Gateway blocks POST /internal/v1/bookings/81d9e371-fe01-441e-976e-9cba8f62eb60/review-eligibility (even with user JWT) -> HTTP 404 | code=NOT_FOUND
+[PASS] (perimeter) Gateway blocks POST /internal%2fv1/availability/check (even with user JWT) -> HTTP 404 | code=NOT_FOUND
+[PASS] (perimeter) Gateway blocks GET /readyz (even with user JWT) -> HTTP 404 | code=NOT_FOUND
+[PASS] (input_validation) Reject POST /api/v1/reviews missing required booking_id (f4c60fa contract) -> HTTP 400 | code=INVALID_REQUEST
+[PASS] (input_validation) Reject forged user_id in POST /api/v1/reviews (mass assignment) -> HTTP 400 | code=INVALID_REQUEST
+[PASS] (input_validation) Reject forged total_price_vnd in POST /api/v1/bookings -> HTTP 400 | code=INVALID_REQUEST
+[PASS] (input_validation) Reject SQL-like path injection on GET /api/v1/hotels/{id} -> HTTP 404 | code=NOT_FOUND
+[PASS] (input_validation) Reject oversized prompt (>1000 chars) on POST /api/v1/ai/searches -> HTTP 422 | code=VALIDATION_ERROR
+[PASS] (input_validation) Reject weak password (<8 chars) on POST /api/v1/auth/register -> HTTP 422 | code=INVALID_PASSWORD
+
+SUMMARY: 29/29 security controls PASS, auth burst 429 count=0/15
+Evidence saved: docs\week15\evidence\security\security-demo.json

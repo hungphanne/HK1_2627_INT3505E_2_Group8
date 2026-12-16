@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HotelGenie · Bản đồ Đà Nẵng</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body { margin: 0; font: 16px system-ui, sans-serif; color: #132e38; }
+header { padding: 1rem; background: #eaf6f5; }
+h1 { margin: 0; font-size: 1.5rem; }
+label, select { margin-right: .5rem; }
+#map { height: 70vh; }
+#status { padding: 0 1rem; }
+</style>
+<header>
+  <h1>HotelGenie · Bản đồ Đà Nẵng</h1>
+  <p>Phòng và giá mô phỏng. Chọn một khách sạn trên bản đồ để xem địa điểm lân cận.</p>
+  <label>Bán kính <select id="radius"><option>100</option><option>500</option><option selected>1000</option><option>2000</option><option>5000</option></select> m</label>
+  <label>Nhóm <select id="category">
+    <option value="">Tất cả</option><option value="food">Ăn uống và nightlife</option>
+    <option value="transport">Giao thông</option><option value="entertainment">Tham quan và giải trí</option>
+  </select></label>
+  <form id="recommend"><label>Tìm khách sạn <input id="prompt" required maxlength="1000" size="48"></label>
+    <button>Gợi ý</button></form>
+  <p id="summary" role="status"></p><ol id="ranked"></ol>
+</header>
+<p id="status" role="status">Đang tải khách sạn…</p>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const statusNode = document.querySelector('#status');
+const radius = document.querySelector('#radius');
+const category = document.querySelector('#category');
+const map = L.map('map').setView([16.06, 108.22], 13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+}).addTo(map);
+const nearby = L.layerGroup().addTo(map);
+let selected, request;
+const point = ({latitude, longitude}) => [latitude, longitude];
+const popup = (row, type, source) => {
+  const node = document.createElement('div');
+  for (const value of [row.name, type, source, point(row).join(', '), row.address, row.explanation]) {
+    if (!value) continue;
+    const line = document.createElement('div');
+    line.textContent = value;
+    node.append(line);
+  }
+  return node;
+};
+async function load(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return [await response.json(), response.headers];
+}
+async function showNearby() {
+  if (!selected) return;
+  request?.abort();
+  const controller = new AbortController();
+  request = controller;
+  nearby.clearLayers();
+  const circle = L.circle(point(selected), {radius: Number(radius.value)}).addTo(nearby);
+  map.fitBounds(circle.getBounds(), {padding: [22, 22], maxZoom: 17});
+  const query = new URLSearchParams({radius_m: radius.value});
+  if (category.value) query.set('category', category.value);
+  statusNode.textContent = 'Đang tải địa điểm quanh ' + selected.name + '…';
+  try {
+    const [result, headers] = await load('/api/v1/hotels/' + selected.id + '/nearby-places?' + query,
+      {signal: controller.signal});
+    if (controller.signal.aborted) return;
+    const origin = headers.get('X-HotelGenie-Places-Origin');
+    const source = result.is_fallback ? 'Seed mô phỏng' :
+      ({osm_snapshot: 'OpenStreetMap snapshot', osm_live: 'OpenStreetMap live'}[origin] || result.source);
+    for (const row of result.data) {
+      const kind = /^osm-snapshot-([^-]+)-/.exec(row.provider_id)?.[1];
+      L.circleMarker(point(row), {radius: 7, color: '#ad451c'})
+        .bindPopup(popup(row, kind ? row.category + ' · ' + kind : row.category, source)).addTo(nearby);
+    }
+    statusNode.textContent = selected.name + ' · ' + result.data.length + ' địa điểm · ' + source;
+  } catch (error) {
+    if (!controller.signal.aborted) statusNode.textContent = 'Không tải được địa điểm · ' + error.message;
+  }
+}
+radius.addEventListener('change', showNearby);
+category.addEventListener('change', showNearby);
+async function showHotels() {
+  const bounds = L.latLngBounds([]);
+  let page = 1, count = 0;
+  while (true) {
+    const query = new URLSearchParams({city: 'Đà Nẵng', page: page++, per_page: 100});
+    const [result] = await load('/api/v1/hotels?' + query);
+    for (const row of result.data) {
+      bounds.extend(point(row));
+      L.marker(point(row)).addTo(map).bindPopup(popup(row, 'Khách sạn', 'OpenStreetMap snapshot · Geo demo'))
+        .on('click', () => { selected = row; showNearby(); });
+      count++;
+    }
+    if (!result.data.length || count >= result.pagination.total) break;
+  }
+  if (bounds.isValid()) map.fitBounds(bounds, {padding: [25, 25], maxZoom: 15});
+  statusNode.textContent = count + ' khách sạn từ API Gateway';
+}
+let searchRequest;
+document.querySelector('#recommend').addEventListener('submit', async event => {
+  event.preventDefault();
+  searchRequest?.abort();
+  const controller = new AbortController();
+  searchRequest = controller;
+  const list = document.querySelector('#ranked');
+  const summary = document.querySelector('#summary');
+  list.replaceChildren();
+  summary.textContent = 'Đang tìm phòng…';
+  try {
+    const [data] = await load('/api/v1/ai/recommendations', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, signal: controller.signal,
+      body: JSON.stringify({prompt: document.querySelector('#prompt').value})
+    });
+    summary.textContent = [data.needs_clarification ? 'Cần bổ sung: ' + data.clarification_fields.join(', ')
+      : data.recommendations.length + ' khách sạn có phòng phù hợp.',
+      data.snapshot?.attribution, data.snapshot?.snapshot_utc,
+      ...data.unresolved.map(u => 'Chưa xét: ' + u.text)].filter(Boolean).join(' · ');
+    for (const row of data.recommendations) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = row.hotel.name + (row.score === null ? '' : ' · ' + row.score + '/100');
+      item.append(button, ' ' + row.explanation + ' Từ ' + row.rooms[0].price_per_night_vnd + ' VND/đêm.');
+      list.append(item);
+      button.onclick = () => {
+        request?.abort();
+        selected = row.hotel;
+        nearby.clearLayers();
+        const circle = L.circle(point(selected), {radius: data.radius_m}).addTo(nearby);
+        map.fitBounds(circle.getBounds());
+        L.marker(point(selected)).addTo(nearby).bindPopup(popup(selected, 'Khách sạn', '')).openPopup();
+        for (const e of row.evidence) {
+          if (e.nearest) L.circleMarker(point(e.nearest), {radius: 7}).addTo(nearby)
+            .bindPopup(popup(e.nearest, e.target, data.snapshot.attribution));
+        }
+      };
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) summary.textContent = 'Lỗi tra cứu: ' + error.message;
+  }
+});
+showHotels().catch(error => { statusNode.textContent = 'Không tải được khách sạn · ' + error.message; });
+</script>
+</html>

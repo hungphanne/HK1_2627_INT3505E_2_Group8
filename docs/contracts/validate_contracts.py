@@ -35,6 +35,13 @@ def validate_openapi():
                 count += 1
         specs[name] = spec
         print(f"PASS OpenAPI 3.0.3 semantic: {filename}; {count} operations")
+    public = specs["public"]
+    operation = public["paths"]["/api/v1/ai/recommendations"]["post"]
+    media = operation["responses"]["200"]["content"]["application/json"]
+    OAS30Validator(public, format_checker=OAS30Validator.FORMAT_CHECKER).evolve(
+        schema=media["schema"]
+    ).validate(media["example"])
+    print("PASS OpenAPI example: recommendHotels")
     for filename, model in (("booking-request.json", "BookingRequest"),
                             ("booking-response.json", "Booking")):
         schema = specs["public"]["components"]["schemas"][model]

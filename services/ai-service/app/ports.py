@@ -46,6 +46,8 @@ class PlacesProviderResponseError(PlacesProviderError):
 
 
 class GeminiAdapter(Protocol):
+    def parse_recommendation(self, prompt: str, reference_date: str) -> dict: ...
+
     def parse_search_filters(self, prompt: str, reference_date: str) -> dict: ...
 
 

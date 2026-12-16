@@ -1,6 +1,6 @@
 # HotelGenie Core API · Postman và Newman
 
-Collection v2.1 bao phủ 11 operation Core qua Gateway. Collection chạy theo thứ tự thư mục để lấy token, khách sạn, phòng và booking từ response thực tế. Mỗi lượt tạo hai tài khoản ngẫu nhiên, chọn hai đêm trong tương lai theo giờ Việt Nam và hủy booking đã tạo ở cuối luồng. Tài khoản thử và booking đã hủy được giữ trong database cô lập.
+Collection v2.1 có 57 request trong 8 thư mục, phủ 11 operation Core và 3 operation Review qua Gateway. Thư mục Reviews kiểm tra JWT, lịch sử riêng, danh sách công khai, booking_id bắt buộc và booking đã hủy. Ca HTTP 201 dùng fixture checkout của suite Pytest. Collection chạy theo thứ tự thư mục để lấy token, khách sạn, phòng và booking từ response thực tế. Mỗi lượt tạo hai tài khoản ngẫu nhiên, chọn hai đêm trong tương lai theo giờ Việt Nam và hủy booking đã tạo ở cuối luồng. Tài khoản thử và booking đã hủy được giữ trong database cô lập.
 
 ## Chuẩn bị và chạy
 
@@ -43,4 +43,8 @@ Import `hotelgenie-core.postman_collection.json` và `hotelgenie.postman_environ
 
 ## Bảo trì
 
-Sửa các case trong `generate-collection.cjs`, rồi chạy `npm --prefix tests/postman run generate`. Generator đọc response schema trực tiếp từ OpenAPI public và resolve các tham chiếu Core vào collection, để Newman và Postman chạy được độc lập sau khi import. `npm --prefix tests/postman run check` xác minh collection đã sinh khớp nguồn. [Postman Newman CLI](https://learning.postman.com/docs/reference/newman-cli/command-line-integration-with-newman/)
+Mỗi request có một Post-response script tự chứa expectation và response schema cần dùng, ghép với assertion nghiệp vụ riêng của request. Không còn script chung cấp collection. Cách sinh này đã được chạy lại trên Postman Desktop và Newman; không bỏ kiểm tra schema hay giảm số assertion. Khi sửa generator, chạy thêm `node --test tests/postman/generate-collection.test.cjs`.
+
+Lệnh chạy tuần tự trên Windows, báo cáo coverage và các giới hạn: [bàn giao TV2](../../docs/week15/functional-test-report.md).
+
+Sửa các case trong `generate-collection.cjs`, rồi chạy `npm --prefix tests/postman run generate`. Generator đọc response schema trực tiếp từ OpenAPI public và resolve các tham chiếu Core và Review vào collection, để Newman và Postman chạy được độc lập sau khi import. `npm --prefix tests/postman run check` xác minh collection đã sinh khớp nguồn. [Postman Newman CLI](https://learning.postman.com/docs/reference/newman-cli/command-line-integration-with-newman/)

@@ -158,3 +158,34 @@ class FakeGeminiAdapter:
             "min_price_vnd": min_price_vnd,
             "max_price_vnd": max_price_vnd,
         }
+
+    def parse_recommendation(self, prompt, reference_date):
+        expanded = re.sub(r"từ (\d{1,2}) đến (\d{1,2})(/\d{1,2}/\d{4})",
+                          r"từ \1\3 đến \2\3", prompt, flags=re.I)
+        filters = self.parse_search_filters(expanded, reference_date)
+        if "ngày mai" in prompt.lower() and "đêm" not in prompt.lower():
+            filters["check_out"] = None
+        if filters["max_price_vnd"] and "dưới" in prompt.lower():
+            filters["max_price_vnd"] -= 1
+        terms = {"cafe": "cà phê|cafe", "restaurant": "nhà hàng", "bar": "bar", "pub": "pub",
+                 "nightclub": "nightclub|hộp đêm", "nightlife": "nightlife|vui chơi về đêm",
+                 "attraction": "điểm tham quan", "park": "công viên", "transport": "giao thông công cộng"}
+        preferences, unresolved = [], []
+        for target, pattern in terms.items():
+            for match in re.finditer(r"(?:(không thích|bắt buộc gần|ưu tiên)\s+)?(?:gần\s+)?\b(?:" + pattern + r")\b", prompt, re.I):
+                modifier = (match[1] or "").lower()
+                if modifier in ("không thích", "bắt buộc gần"):
+                    unresolved.append(dict(text=match[0], reason="unsupported"))
+                else:
+                    preferences.append(dict(target=target, priority="high" if modifier == "ưu tiên" else "normal"))
+        for match in re.finditer(r"yên tĩnh|an toàn|gần chỗ chơi|\d+ phút đi bộ", prompt, re.I):
+            unresolved.append(dict(text=match[0], reason="ambiguous" if "chỗ chơi" in match[0].lower() else "unsupported"))
+        distances = list(re.finditer(r"(\d+(?:[.,]\d+)?)\s*(km|mét|m)\b", prompt, re.I))
+        radius = None
+        for match in distances:
+            meters = float(match[1].replace(",", ".")) * (1000 if match[2].lower() == "km" else 1)
+            if len(distances) == 1 and 100 <= meters <= 5000 and meters.is_integer():
+                radius = int(meters)
+            else:
+                unresolved.append(dict(text=match[0], reason="ambiguous" if len(distances) > 1 else "unsupported"))
+        return dict(filters=filters, radius_m=radius, preferences=preferences, unresolved=unresolved)

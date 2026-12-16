@@ -8,7 +8,7 @@ import pytest
 
 from services.shared.redis_streams import deserialize_event
 from test_core_api import PROJECT, account, catalog, command, http, sql, verify_isolated_gateway
-from test_review_api import fetch_outbox_event
+from test_review_api import fetch_outbox_event, seed_review_booking
 
 SUBMITTED = "hotelgenie:events:review-submitted"
 MODERATED = "hotelgenie:events:review-moderated"
@@ -36,7 +36,8 @@ def submit(account, catalog, content):
     _, token = account
     hotel, _ = catalog
     _, review, _ = http("POST", "/api/v1/reviews", 201, token=token,
-                        body={"hotel_id": hotel["id"], "rating": 5, "content": content})
+                        body={"booking_id": seed_review_booking(account, catalog, -12, -11),
+                              "hotel_id": hotel["id"], "rating": 5, "content": content})
     assert review["moderation_status"] == "pending"
     return UUID(review["id"])
 

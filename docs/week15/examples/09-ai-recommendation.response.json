@@ -1,0 +1,61 @@
+{
+  "filters": {
+    "city": "Đà Nẵng",
+    "check_in": "2027-01-10",
+    "check_out": "2027-01-12",
+    "guests": 2,
+    "min_price_vnd": null,
+    "max_price_vnd": null
+  },
+  "preferences": [
+    {
+      "target": "cafe",
+      "priority": "high"
+    }
+  ],
+  "radius_m": 500,
+  "unresolved": [],
+  "needs_clarification": false,
+  "clarification_fields": [],
+  "availability_verified": true,
+  "snapshot": {
+    "origin": "osm_snapshot",
+    "snapshot_utc": "2026-12-14T21:21:21Z",
+    "attribution": "© OpenStreetMap contributors"
+  },
+  "recommendations": [
+    {
+      "hotel": {
+        "id": "dc0fce16-dadf-50ae-9b82-16e04fccfd17",
+        "name": "Sunshine Hotel",
+        "latitude": 16.054399,
+        "longitude": 108.234015
+      },
+      "rooms": [
+        {
+          "id": "7e2d3baf-3ece-5b1f-9299-fa87c3ff562f",
+          "hotel_id": "dc0fce16-dadf-50ae-9b82-16e04fccfd17",
+          "name": "Standard",
+          "capacity": 2,
+          "price_per_night_vnd": 850000,
+          "active": true
+        }
+      ],
+      "score": 77.63,
+      "evidence": [
+        {
+          "target": "cafe",
+          "count": 10,
+          "nearest": {
+            "provider_id": "osm-snapshot-cafe-node-7090699270",
+            "name": "My Home Coffee",
+            "distance_m": 186,
+            "latitude": 16.055218,
+            "longitude": 108.232493
+          }
+        }
+      ],
+      "explanation": "Snapshot ghi nhận 10 quán cà phê trong 500 m. Gần nhất là My Home Coffee, cách khoảng 186 m theo đường chim bay."
+    }
+  ]
+}

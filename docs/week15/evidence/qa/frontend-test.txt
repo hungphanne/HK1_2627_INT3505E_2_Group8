@@ -1,0 +1,14 @@
+[32mΓ£ö filters omit null and empty while preserving zero [90m(2.0263ms)[39m[39m
+[32mΓ£ö default stay dates and invalid ranges [90m(1.8587ms)[39m[39m
+[32mΓ£ö booking request contains bearer and idempotency key [90m(60.97ms)[39m[39m
+[32mΓ£ö problem details preserve error status and request id [90m(0.9797ms)[39m[39m
+[32mΓ£ö pagination loads all pages [90m(1.9257ms)[39m[39m
+[32mΓ£ö booking category uses the hotel timezone and checkout boundary [90m(124.2089ms)[39m[39m
+[34mΓä╣ tests 6[39m
+[34mΓä╣ suites 0[39m
+[34mΓä╣ pass 6[39m
+[34mΓä╣ fail 0[39m
+[34mΓä╣ cancelled 0[39m
+[34mΓä╣ skipped 0[39m
+[34mΓä╣ todo 0[39m
+[34mΓä╣ duration_ms 347.9343[39m

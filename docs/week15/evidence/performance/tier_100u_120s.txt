@@ -1,0 +1,54 @@
+[2026-12-16 00:00:56,744] DESKTOP-8A439JA/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-16 00:00:56,749] DESKTOP-8A439JA/INFO/locust.main: Run time limit set to 120 seconds
+[2026-12-16 00:00:58,340] DESKTOP-8A439JA/INFO/locust.runners: Ramping to 100 users at a rate of 20.00 per second
+[2026-12-16 00:01:02,373] DESKTOP-8A439JA/INFO/locust.runners: All users spawned: {"HotelGenieUser": 100} (100 total users)
+[2026-12-16 00:02:55,682] DESKTOP-8A439JA/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-16 00:02:55,994] DESKTOP-8A439JA/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      GET /api/v1/hotels                                                              1790     0(0.00%) |    648       6    5996    130 |   15.05        0.00
+GET      GET /api/v1/hotels [availability]                                               1107     9(0.81%) |    637      15    5883    170 |    9.31        0.08
+GET      GET /api/v1/hotels/[id]                                                         1453     0(0.00%) |    620       6    5915    130 |   12.22        0.00
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                    1874    18(0.96%) |    687      14    6069    170 |   15.76        0.15
+GET      GET /api/v1/rooms/[id]                                                           356     0(0.00%) |    567       8    5861    120 |    2.99        0.00
+PATCH    PATCH /api/v1/bookings/[id]                                                      335     0(0.00%) |     54      12    1934     40 |    2.82        0.00
+POST     POST /api/v1/bookings                                                            407   72(17.69%) |    777      27    5661    190 |    3.42        0.61
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      7322    99(1.35%) |    627       6    6069    140 |   61.57        0.83
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      GET /api/v1/hotels                                                                    130    300    480    650   2300   3800   4100   5300   6000   6000   6000   1790
+GET      GET /api/v1/hotels [availability]                                                     170    320    500    660   2200   3900   4100   5000   5900   5900   5900   1107
+GET      GET /api/v1/hotels/[id]                                                               130    290    450    580   2200   3800   4100   4200   5900   5900   5900   1453
+GET      GET /api/v1/hotels/[id]/rooms [availability]                                          170    350    520    700   2300   3900   4200   5700   6100   6100   6100   1874
+GET      GET /api/v1/rooms/[id]                                                                120    270    460    610   2200   3500   4000   4100   5900   5900   5900    356
+PATCH    PATCH /api/v1/bookings/[id]                                                            40     50     58     64     79    120    190    280   1900   1900   1900    335
+POST     POST /api/v1/bookings                                                                 190    430    740   2000   2500   3500   3800   4600   5700   5700   5700    407
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            140    300    470    630   2200   3800   4100   5100   6000   6100   6100   7322
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+72                 POST POST /api/v1/bookings: HTTP 503 (DEPENDENCY_UNAVAILABLE)                                       
+9                  GET GET /api/v1/hotels [availability]: HTTP 503 (DEPENDENCY_UNAVAILABLE)                            
+18                 GET GET /api/v1/hotels/[id]/rooms [availability]: HTTP 503 (DEPENDENCY_UNAVAILABLE)                 
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "D:\Project\HK1_2627_INT3505E_2_Group8\.venv\Lib\site-packages\locust\stats.py", line 1170, in stats_writer
+    self.requests_csv_filehandle.seek(requests_csv_data_start)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: I/O operation on closed file.
+2026-12-15T17:02:55Z <Greenlet at 0x1a49e590fe0: <bound method StatsCSVFileWriter.stats_writer of <locust.stats.StatsCSVFileWriter object at 0x000001A49E5B8AD0>>> failed with ValueError
+
+[2026-12-16 00:02:56,006] DESKTOP-8A439JA/CRITICAL/locust.main: Unhandled exception in greenlet: <Greenlet at 0x1a49e590fe0: <bound method StatsCSVFileWriter.stats_writer of <locust.stats.StatsCSVFileWriter object at 0x000001A49E5B8AD0>>>
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "D:\Project\HK1_2627_INT3505E_2_Group8\.venv\Lib\site-packages\locust\stats.py", line 1170, in stats_writer
+    self.requests_csv_filehandle.seek(requests_csv_data_start)
+    ^^^^^^^
+ValueError: I/O operation on closed file.

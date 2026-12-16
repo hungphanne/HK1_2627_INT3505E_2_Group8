@@ -1,0 +1,13 @@
+﻿
+> hotelgenie-frontend@1.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1596 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.55 kB │ gzip:   0.39 kB
+dist/assets/index-72QRbyKd.css   30.02 kB │ gzip:  10.31 kB
+dist/assets/index-BlbLZhVF.js   459.77 kB │ gzip: 141.82 kB
+✓ built in 7.14s

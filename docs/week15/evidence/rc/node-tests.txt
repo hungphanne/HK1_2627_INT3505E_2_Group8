@@ -1,0 +1,19 @@
+﻿✔ filters omit null and empty while preserving zero (2.6516ms)
+✔ default stay dates and invalid ranges (2.5465ms)
+✔ booking request contains bearer and idempotency key (56.4506ms)
+✔ problem details preserve error status and request id (1.6699ms)
+✔ pagination loads all pages (2.8531ms)
+✔ booking category uses the hotel timezone and checkout boundary (36.6441ms)
+✔ each request has one self-contained post-response script (16.8247ms)
+▶ the generator reproduces the committed collection
+  ✔ LF (895.4963ms)
+  ✔ CRLF (839.6585ms)
+✔ the generator reproduces the committed collection (1752.5946ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1950.7759
